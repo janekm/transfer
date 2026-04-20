@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Q2 campaign review — JTransfer</title>
+<link rel="stylesheet" href="style.css" />
+<style>
+/* Page-specific, focused on surfacing files */
+
+.pkg-hero {
+  display: grid; grid-template-columns: 1fr auto;
+  gap: 28px; align-items: start;
+  padding: 28px 0 22px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 22px;
+}
+.pkg-hero h1 {
+  font-family: "DM Sans", sans-serif; font-weight: 500;
+  font-size: 34px; letter-spacing: -0.025em; line-height: 1.1;
+  margin-bottom: 10px;
+}
+.pkg-hero h1 em { font-family: "Instrument Serif", serif; font-style: italic; color: var(--accent); font-weight: 400; letter-spacing: 0; }
+
+.meta-line {
+  display: flex; gap: 14px; flex-wrap: wrap;
+  font-size: 13px; color: var(--text-2);
+  align-items: center;
+}
+.meta-line .sep { color: var(--text-4); }
+.meta-line code { font-family: "Geist Mono", monospace; font-size: 12px; color: var(--accent); background: var(--surface); padding: 1px 6px; border-radius: 4px; }
+.meta-line .st { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; background: var(--accent-dim); color: var(--accent); border-radius: 4px; font-size: 11.5px; font-weight: 500; letter-spacing: 0.02em; }
+.meta-line .st .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 6px rgba(119,212,232,0.6); }
+
+.pkg-actions { display: flex; gap: 6px; }
+.pkg-actions .btn { padding: 8px 13px; font-size: 13px; }
+
+.link-row {
+  display: grid; grid-template-columns: auto 1fr auto;
+  gap: 12px; align-items: center;
+  padding: 10px 14px; margin-bottom: 20px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+}
+.link-row__lbl {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 4px 8px 4px 4px; background: var(--bg-3); border-radius: 6px;
+  font-size: 11px; font-weight: 500; color: var(--text-3); letter-spacing: 0.04em;
+}
+.link-row__lbl .chip { width: 22px; height: 22px; border-radius: 4px; background: var(--accent-dim); color: var(--accent); display: grid; place-items: center; font-family: "Geist Mono", monospace; font-size: 10.5px; font-weight: 600; }
+.link-row__url { font-family: "Geist Mono", monospace; font-size: 12.5px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.link-row__acts { display: flex; gap: 4px; }
+.link-row__acts .btn { padding: 6px 11px; font-size: 12px; }
+
+.transfer-strip {
+  display: grid; grid-template-columns: auto 1fr auto;
+  gap: 14px; align-items: center;
+  padding: 11px 14px; margin-bottom: 20px;
+  background: linear-gradient(180deg, rgba(242,193,120,0.06), transparent), var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--warn);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.transfer-strip__ic {
+  width: 28px; height: 28px; border-radius: 7px;
+  background: rgba(242,193,120,0.18); color: var(--warn);
+  display: grid; place-items: center; font-size: 13px; font-weight: 600;
+  position: relative;
+}
+.transfer-strip__ic::after {
+  content: ""; position: absolute; inset: -2px; border: 1.5px solid var(--warn);
+  border-top-color: transparent; border-right-color: transparent;
+  border-radius: 9px; animation: spin 1.2s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.transfer-strip__meta { font-size: 13px; color: var(--text); }
+.transfer-strip__meta b { color: var(--warn); font-weight: 500; }
+.transfer-strip__meta .sub { display: block; font-size: 11.5px; color: var(--text-3); margin-top: 2px; font-family: "Geist Mono", monospace; }
+.transfer-strip__bar { flex: 1; height: 3px; background: var(--bg-3); border-radius: 2px; margin-top: 6px; max-width: 320px; }
+.transfer-strip__bar i { display: block; height: 100%; background: var(--warn); border-radius: 2px; width: 42%; }
+.transfer-strip__caret { color: var(--text-3); font-size: 12px; }
+
+.transfer-detail {
+  margin-top: -14px; margin-bottom: 20px;
+  background: var(--surface); border: 1px solid var(--border); border-top: none;
+  border-radius: 0 0 10px 10px;
+  overflow: hidden;
+}
+.transfer-row {
+  display: grid; grid-template-columns: 32px 1fr 110px 80px 90px;
+  padding: 10px 14px; gap: 12px; align-items: center;
+  border-top: 1px solid var(--border); font-size: 13px;
+}
+.transfer-row .ut-name { font-weight: 500; font-size: 13px; letter-spacing: -0.005em; }
+.transfer-row .ut-eta { font-family: "Geist Mono", monospace; font-size: 11.5px; color: var(--text-3); }
+.transfer-row .ut-bar { width: 100%; height: 3px; background: var(--bg-3); border-radius: 2px; margin-top: 4px; }
+.transfer-row .ut-bar i { display: block; height: 100%; background: var(--accent); border-radius: 2px; }
+
+/* Files section */
+.files-head {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 14px;
+}
+.files-head__title {
+  display: flex; align-items: baseline; gap: 10px;
+}
+.files-head__title h2 {
+  font-family: "DM Sans", sans-serif; font-weight: 500;
+  font-size: 20px; letter-spacing: -0.015em;
+}
+.files-head__title .count {
+  font-family: "Geist Mono", monospace; font-size: 12px; color: var(--text-3);
+}
+
+.tabs-inline {
+  display: inline-flex; gap: 2px; padding: 3px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+}
+.tabs-inline button {
+  padding: 6px 12px; background: transparent; border: none;
+  border-radius: 6px; cursor: pointer; font-family: inherit;
+  font-size: 12.5px; font-weight: 500; color: var(--text-3);
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.tabs-inline button:hover { color: var(--text); }
+.tabs-inline button.is-on { background: var(--bg-3); color: var(--text); }
+.tabs-inline button .n { font-family: "Geist Mono", monospace; font-size: 11px; color: var(--text-3); }
+.tabs-inline button.is-on .n { color: var(--accent); }
+
+.files-head__right { display: flex; gap: 6px; align-items: center; }
+
+/* Upload CTA inline */
+.upload-inline {
+  display: grid; grid-template-columns: auto 1fr auto;
+  gap: 14px; align-items: center;
+  padding: 14px 18px; margin-bottom: 18px;
+  background: var(--surface); border: 1px dashed var(--border-strong); border-radius: 12px;
+  cursor: pointer; transition: border-color 0.15s, background 0.15s;
+}
+.upload-inline:hover { border-color: var(--accent); background: var(--surface-2); }
+.upload-inline__ic {
+  width: 38px; height: 38px; border-radius: 10px;
+  background: var(--accent-dim); color: var(--accent);
+  display: grid; place-items: center; font-family: "Geist Mono", monospace; font-size: 18px;
+}
+.upload-inline__text h3 { font-family: "DM Sans", sans-serif; font-weight: 500; font-size: 15px; letter-spacing: -0.005em; }
+.upload-inline__text p { font-size: 12.5px; color: var(--text-3); margin-top: 2px; font-family: "Geist Mono", monospace; }
+
+/* Bigger files grid */
+.files-big {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.fb-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  overflow: hidden; display: flex; flex-direction: column;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.fb-card:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+
+.fb-thumb {
+  height: 200px; position: relative; overflow: hidden; background: var(--bg-3);
+  display: grid; place-items: center;
+}
+.fb-thumb.a { background: linear-gradient(135deg, #3f93a6 0%, #1d4a55 100%); }
+.fb-thumb.b { background: linear-gradient(135deg, #946e4c 0%, #54391f 100%); }
+.fb-thumb.c { background: linear-gradient(135deg, #4c7c6a 0%, #264537 100%); }
+.fb-thumb.d { background: linear-gradient(135deg, #6a5a92 0%, #35294f 100%); }
+.fb-thumb.placeholder {
+  background:
+    repeating-linear-gradient(135deg, rgba(255,255,255,0.015) 0 10px, rgba(255,255,255,0.03) 10px 11px),
+    var(--bg-3);
+}
+
+.fb-thumb__glyph {
+  font-family: "Geist Mono", monospace;
+  font-size: 28px; font-weight: 600; letter-spacing: 0.08em;
+  color: rgba(231,235,242,0.25);
+}
+
+.fb-thumb__role {
+  position: absolute; top: 10px; left: 10px;
+  font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 4px 8px; border-radius: 5px;
+  background: rgba(10,13,18,0.7); color: var(--text);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,0.08);
+}
+.fb-thumb__role.rec { background: var(--gold); color: var(--bg); border-color: var(--gold); }
+
+.fb-thumb__status {
+  position: absolute; top: 10px; right: 10px;
+  font-size: 10.5px; font-weight: 600; letter-spacing: 0.02em;
+  padding: 3px 8px; border-radius: 5px;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.fb-thumb__status.ready { background: rgba(107,219,163,0.18); color: var(--success); }
+.fb-thumb__status.ready .dot { background: var(--success); }
+.fb-thumb__status.proc { background: rgba(242,193,120,0.22); color: var(--warn); }
+.fb-thumb__status.proc .dot { background: var(--warn); }
+.fb-thumb__status.q { background: rgba(255,255,255,0.08); color: var(--text-3); }
+.fb-thumb__status.q .dot { background: var(--text-3); }
+.fb-thumb__status .dot { width: 5px; height: 5px; border-radius: 50%; }
+
+.fb-thumb__archive {
+  position: absolute; bottom: 10px; left: 10px;
+  font-family: "Geist Mono", monospace; font-size: 10.5px;
+  padding: 3px 8px; border-radius: 5px;
+  background: rgba(10,13,18,0.7); color: var(--text-2);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,0.06);
+}
+
+.fb-body {
+  padding: 14px 16px 12px;
+  display: flex; flex-direction: column; gap: 4px;
+  flex: 1;
+  border-top: 1px solid var(--border);
+}
+.fb-body h4 {
+  font-size: 14.5px; font-weight: 500; letter-spacing: -0.005em;
+  line-height: 1.35;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.fb-body .info {
+  display: flex; gap: 8px; font-size: 12px; color: var(--text-3);
+  font-family: "Geist Mono", monospace; letter-spacing: 0.01em;
+}
+.fb-body .info .sep { color: var(--text-4); }
+
+.fb-actions {
+  display: flex; gap: 6px; padding: 0 14px 14px; margin-top: 4px;
+}
+.fb-actions .btn {
+  padding: 7px 10px; font-size: 12.5px; font-weight: 500;
+  flex: 1; justify-content: center;
+}
+.fb-actions .btn--ico {
+  flex: 0 0 auto; padding: 7px 9px;
+}
+
+/* Floating details toggle */
+.details-toggle {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 10px; font-size: 12px; font-weight: 500; color: var(--text-2);
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 7px; cursor: pointer; font-family: inherit;
+}
+.details-toggle:hover { background: var(--surface-2); color: var(--text); }
+.details-toggle .ic { color: var(--text-3); font-family: "Geist Mono", monospace; font-size: 11px; }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <aside class="side">
+    <div class="side__brand">
+      <div class="side__logo">J</div>
+      <div class="side__name">JTransfer <small>v0.1</small></div>
+    </div>
+    <div class="side__ws">
+      <div class="side__ws-left">
+        <div class="ws-sq">A</div>
+        <div class="side__ws-name">Acme Studio</div>
+      </div>
+      <span class="side__ws-ch">⌄</span>
+    </div>
+
+    <div class="side__group">
+      <div class="side__label">Workspace</div>
+      <a class="side__item" href="main.html"><span class="ic">◆</span>Home</a>
+      <a class="side__item" href="browse.html"><span class="ic">◇</span>Packages <span class="count">12</span></a>
+      <a class="side__item is-current" href="upload.html"><span class="ic">＋</span>New package</a>
+    </div>
+
+    <div class="side__group">
+      <div class="side__label">Recent</div>
+      <a class="side__item" href="#"><span class="ic">•</span>Q2 campaign review</a>
+      <a class="side__item" href="#"><span class="ic">•</span>Product shoot</a>
+      <a class="side__item" href="#"><span class="ic">•</span>Board deck — Apr</a>
+    </div>
+
+    <div class="side__bottom">
+      <div class="side__user">
+        <div class="side__avatar">AW</div>
+        <div class="side__user-meta">Amelia Winter<small>amelia@acme‑studio.co</small></div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="crumbs">
+        <a href="browse.html" style="text-decoration: none; color: var(--text-2);">Packages</a>
+        <span>/</span>
+        <b>Q2 campaign review</b>
+      </div>
+      <div class="topbar__actions">
+        <div class="search">
+          <span>⌕</span>
+          <input placeholder="Search files…" />
+          <span class="kbd">/</span>
+        </div>
+        <button class="details-toggle"><span class="ic">≡</span>Details</button>
+      </div>
+    </div>
+
+    <div class="page" style="padding-top: 4px;">
+      <div class="pkg-hero">
+        <div>
+          <h1>Q2 campaign <em>review</em></h1>
+          <div class="meta-line">
+            <span class="st"><span class="dot"></span>open</span>
+            <span class="sep">·</span>
+            <span><b style="color: var(--text); font-weight: 500;">14 files</b> · 2.3 GB</span>
+            <span class="sep">·</span>
+            <span>created <b style="color: var(--text); font-weight: 500;">Apr 17</b></span>
+            <span class="sep">·</span>
+            <span>expires <b style="color: var(--text); font-weight: 500;">Apr 30</b> (13d)</span>
+            <span class="sep">·</span>
+            <code>pk_8f3a</code>
+          </div>
+        </div>
+        <div class="pkg-actions">
+          <button class="btn">Rotate link</button>
+          <a href="#" class="btn">Download .zip</a>
+          <button class="btn" style="color: var(--crit); border-color: rgba(242,127,127,0.3);">Close</button>
+        </div>
+      </div>
+
+      <div class="link-row">
+        <div class="link-row__lbl">
+          <span class="chip">/u</span>
+          Recipient link
+        </div>
+        <div class="link-row__url">https://jtransfer.app/u/rk_2c9f‑8a01‑71e6‑ac44‑fd22‑e0b3</div>
+        <div class="link-row__acts">
+          <button class="btn btn--primary">Copy</button>
+          <button class="btn">Email</button>
+        </div>
+      </div>
+
+      <div class="transfer-strip" onclick="this.nextElementSibling.style.display = this.nextElementSibling.style.display === 'block' ? 'none' : 'block'">
+        <div class="transfer-strip__ic">↑</div>
+        <div>
+          <div class="transfer-strip__meta">
+            <b>3 uploads in progress</b> · 1.8 GB remaining · ~3m 40s
+          </div>
+          <div class="transfer-strip__bar"><i></i></div>
+        </div>
+        <span class="transfer-strip__caret">▾</span>
+      </div>
+      <div class="transfer-detail" style="display: none;">
+        <div class="transfer-row">
+          <div class="ut-icon doc">S</div>
+          <div>
+            <div class="ut-name">brand‑refresh‑v2.sketch</div>
+            <div class="ut-bar"><i style="width: 68%;"></i></div>
+          </div>
+          <span class="ut-eta">part 7 / 10</span>
+          <span class="ut-eta">~18s</span>
+          <span class="status-chip go">uploading</span>
+        </div>
+        <div class="transfer-row">
+          <div class="ut-icon zip">Z</div>
+          <div>
+            <div class="ut-name">campaign‑masters.zip</div>
+            <div class="ut-bar"><i style="width: 22%;"></i></div>
+          </div>
+          <span class="ut-eta">part 16 / 73</span>
+          <span class="ut-eta">~3m 40s</span>
+          <span class="status-chip go">uploading</span>
+        </div>
+        <div class="transfer-row">
+          <div class="ut-icon img">I</div>
+          <div>
+            <div class="ut-name">hero‑01.jpg</div>
+            <div class="ut-bar"><i style="width: 100%; background: var(--warn);"></i></div>
+          </div>
+          <span class="ut-eta">generating thumbnail</span>
+          <span class="ut-eta">—</span>
+          <span class="status-chip" style="background: rgba(242,193,120,0.15); color: var(--warn);">processing</span>
+        </div>
+      </div>
+
+      <label class="upload-inline" for="file-input">
+        <input id="file-input" type="file" multiple hidden />
+        <div class="upload-inline__ic">↑</div>
+        <div class="upload-inline__text">
+          <h3>Drop files or click to add more</h3>
+          <p>chunked in 25 MB parts · up to 500 entries per archive</p>
+        </div>
+        <span class="btn btn--primary" style="pointer-events: none;">＋ Add files <span class="kbd">U</span></span>
+      </label>
+
+      <div class="files-head">
+        <div class="files-head__title">
+          <h2>Files</h2>
+          <span class="count">14 total</span>
+        </div>
+        <div class="tabs-inline">
+          <button class="is-on">All <span class="n">14</span></button>
+          <button>From you <span class="n">10</span></button>
+          <button>From recipient <span class="n">4</span></button>
+          <button>Ready <span class="n">12</span></button>
+          <button>Processing <span class="n">2</span></button>
+        </div>
+        <div class="files-head__right">
+          <button class="btn" style="padding: 6px 10px; font-size: 12.5px;">Sort · newest ⌄</button>
+          <button class="btn" style="padding: 6px 10px; font-size: 12.5px;">▦</button>
+        </div>
+      </div>
+
+      <div class="files-big">
+        <article class="fb-card">
+          <div class="fb-thumb a">
+            <span class="fb-thumb__role">owner</span>
+            <span class="fb-thumb__status ready"><span class="dot"></span>ready</span>
+          </div>
+          <div class="fb-body">
+            <h4>hero‑banner‑final.jpg</h4>
+            <div class="info"><span>8.4 MB</span><span class="sep">·</span><span>image/jpeg</span><span class="sep">·</span><span>Apr 17</span></div>
+          </div>
+          <div class="fb-actions">
+            <a class="btn" href="#">Download</a>
+            <button class="btn btn--ico">⋯</button>
+          </div>
+        </article>
+
+        <article class="fb-card">
+          <div class="fb-thumb b">
+            <span class="fb-thumb__role">owner</span>
+            <span class="fb-thumb__status ready"><span class="dot"></span>ready</span>
+          </div>
+          <div class="fb-body">
+            <h4>product‑shot‑03.jpg</h4>
+            <div class="info"><span>6.1 MB</span><span class="sep">·</span><span>image/jpeg</span><span class="sep">·</span><span>Apr 17</span></div>
+          </div>
+          <div class="fb-actions">
+            <a class="btn" href="#">Download</a>
+            <button class="btn btn--ico">⋯</button>
+          </div>
+        </article>
+
+        <article class="fb-card">
+          <div class="fb-thumb placeholder">
+            <span class="fb-thumb__role">owner</span>
+            <span class="fb-thumb__status ready"><span class="dot"></span>ready</span>
+            <span class="fb-thumb__glyph">ZIP</span>
+            <span class="fb-thumb__archive">48 entries</span>
+          </div>
+          <div class="fb-body">
+            <h4>raw‑masters.zip</h4>
+            <div class="info"><span>742 MB</span><span class="sep">·</span><span>archive</span><span class="sep">·</span><span>preview available</span></div>
+          </div>
+          <div class="fb-actions">
+            <a class="btn" href="#">Download</a>
+            <button class="btn" style="flex: 0 0 auto; padding: 7px 10px; font-size: 12.5px;">Browse zip</button>
+            <button class="btn btn--ico">⋯</button>
+          </div>
+        </article>
+
+        <article class="fb-card">
+          <div class="fb-thumb placeholder">
+            <span class="fb-thumb__role">owner</span>
+            <span class="fb-thumb__status ready"><span class="dot"></span>ready</span>
+            <span class="fb-thumb__glyph">PDF</span>
+          </div>
+          <div class="fb-body">
+            <h4>art‑direction‑notes.pdf</h4>
+            <div class="info"><span>2.3 MB</span><span class="sep">·</span><span>application/pdf</span></div>
+          </div>
+          <div class="fb-actions">
+            <a class="btn" href="#">Download</a>
+            <button class="btn btn--ico">⋯</button>
+          </div>
+        </article>
+
+        <article class="fb-card">
+          <div class="fb-thumb c">
+            <span class="fb-thumb__role rec">recipient</span>
+            <span class="fb-thumb__status ready"><span class="dot"></span>ready</span>
+          </div>
+          <div class="fb-body">
+            <h4>countersigned‑scan.jpg</h4>
+            <div class="info"><span>3.2 MB</span><span class="sep">·</span><span>image/jpeg</span><span class="sep">·</span><span>from recipient</span></div>
+          </div>
+          <div class="fb-actions">
+            <a class="btn" href="#">Download</a>
+            <button class="btn btn--ico">⋯</button>
+          </div>
+        </article>
+
+        <article class="fb-card">
+          <div class="fb-thumb d">
+            <span class="fb-thumb__role rec">recipient</span>
+            <span class="fb-thumb__status ready"><span class="dot"></span>ready</span>
+          </div>
+          <div class="fb-body">
+            <h4>reference‑moodboard.png</h4>
+            <div class="info"><span>11.8 MB</span><span class="sep">·</span><span>image/png</span><span class="sep">·</span><span>from recipient</span></div>
+          </div>
+          <div class="fb-actions">
+            <a class="btn" href="#">Download</a>
+            <button class="btn btn--ico">⋯</button>
+          </div>
+        </article>
+
+        <article class="fb-card">
+          <div class="fb-thumb placeholder">
+            <span class="fb-thumb__role">owner</span>
+            <span class="fb-thumb__status proc"><span class="dot"></span>processing</span>
+            <span class="fb-thumb__glyph">IMG</span>
+          </div>
+          <div class="fb-body">
+            <h4>hero‑01.jpg</h4>
+            <div class="info"><span>14.2 MB</span><span class="sep">·</span><span style="color: var(--warn);">generating preview…</span></div>
+          </div>
+          <div class="fb-actions">
+            <button class="btn">Cancel</button>
+            <button class="btn btn--ico">⋯</button>
+          </div>
+        </article>
+
+        <article class="fb-card">
+          <div class="fb-thumb placeholder">
+            <span class="fb-thumb__role">owner</span>
+            <span class="fb-thumb__status q"><span class="dot"></span>queued</span>
+            <span class="fb-thumb__glyph">DNG</span>
+          </div>
+          <div class="fb-body">
+            <h4>raw‑0423.dng</h4>
+            <div class="info"><span>58 MB</span><span class="sep">·</span><span>raw image</span><span class="sep">·</span><span>queued</span></div>
+          </div>
+          <div class="fb-actions">
+            <button class="btn">Cancel</button>
+            <button class="btn btn--ico">⋯</button>
+          </div>
+        </article>
+
+        <article class="fb-card">
+          <div class="fb-thumb placeholder">
+            <span class="fb-thumb__role">owner</span>
+            <span class="fb-thumb__status ready"><span class="dot"></span>ready</span>
+            <span class="fb-thumb__glyph">MD</span>
+          </div>
+          <div class="fb-body">
+            <h4>README.md</h4>
+            <div class="info"><span>4 KB</span><span class="sep">·</span><span>previewed inline</span></div>
+          </div>
+          <div class="fb-actions">
+            <a class="btn" href="#">Download</a>
+            <button class="btn" style="flex: 0 0 auto; padding: 7px 10px; font-size: 12.5px;">Preview</button>
+            <button class="btn btn--ico">⋯</button>
+          </div>
+        </article>
+      </div>
+
+      <div style="margin-top: 18px; text-align: center; color: var(--text-3); font-size: 12.5px; padding-top: 14px; border-top: 1px dashed var(--border);">
+        Showing 9 of 14 files · <a href="#" style="color: var(--accent); text-decoration: none;">Load 5 more</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

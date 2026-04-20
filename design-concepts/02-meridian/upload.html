@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Q2 campaign review — JTransfer</title>
+<link rel="stylesheet" href="style.css" />
+<style>
+.bc-m { display: flex; align-items: center; gap: 10px; font-family: 'Work Sans', sans-serif; font-size: 11px; letter-spacing: 0.26em; text-transform: uppercase; color: var(--ink-mute); margin-bottom: 14px; }
+.bc-m a { color: var(--ink-mute); text-decoration: none; }
+.bc-m a:hover { color: var(--gold); }
+.bc-m b { color: var(--ink); font-weight: 500; letter-spacing: 0.2em; }
+
+.recipient-bar {
+  display: grid; grid-template-columns: 1fr auto;
+  gap: 16px; align-items: center;
+  padding: 20px 24px; margin-top: 28px; margin-bottom: 32px;
+  border: 0.75px solid var(--ink); background: var(--paper-warm);
+}
+.recipient-bar .label { font-family: 'Work Sans', sans-serif; font-size: 10px; letter-spacing: 0.28em; text-transform: uppercase; color: var(--ink-mute); margin-bottom: 8px; }
+.recipient-bar .url { font-family: 'Geist Mono', 'Bodoni Moda', monospace; font-size: 14px; color: var(--ink); word-break: break-all; }
+.action-cluster { display: flex; gap: 8px; }
+.mini-btn {
+  padding: 10px 14px; font-family: 'Work Sans', sans-serif; font-size: 11px;
+  letter-spacing: 0.26em; text-transform: uppercase; font-weight: 400;
+  background: transparent; border: 0.75px solid var(--ink); color: var(--ink);
+  cursor: pointer; text-decoration: none;
+}
+.mini-btn:hover { background: var(--ink); color: var(--paper); }
+.mini-btn--gold { border-color: var(--gold); color: var(--gold); }
+.mini-btn--gold:hover { background: var(--gold); color: var(--ink); }
+.mini-btn--danger { border-color: var(--ink); color: var(--ink); background: transparent; }
+
+.files-m { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-top: 28px; }
+.fm-card { border: 0.75px solid var(--ink); display: flex; flex-direction: column; background: var(--paper); }
+.fm-thumb {
+  height: 180px; border-bottom: 0.75px solid var(--ink); position: relative;
+  display: grid; place-items: center; overflow: hidden;
+  background: var(--paper-warm);
+}
+.fm-thumb.a { background: linear-gradient(135deg, #d9b67e 0%, #a0814a 100%); }
+.fm-thumb.b { background: linear-gradient(135deg, #7d8b7a 0%, #4a594d 100%); }
+.fm-thumb.c { background: linear-gradient(135deg, #b88878 0%, #7e5244 100%); }
+.fm-thumb.d { background: linear-gradient(135deg, #5c6778 0%, #333b47 100%); }
+.fm-thumb.placeholder {
+  background:
+    repeating-linear-gradient(45deg, transparent 0 8px, rgba(14,13,10,0.03) 8px 9px),
+    var(--paper-warm);
+}
+.fm-thumb__glyph { font-family: 'Bodoni Moda', serif; font-size: 48px; font-style: italic; font-weight: 300; color: var(--paper); text-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+.fm-thumb__glyph--ink { color: var(--ink-mute); text-shadow: none; }
+.fm-thumb__role {
+  position: absolute; top: 10px; left: 10px;
+  font-family: 'Work Sans', sans-serif; font-size: 9px; letter-spacing: 0.26em; text-transform: uppercase;
+  padding: 3px 8px; border: 0.75px solid var(--paper); color: var(--paper); background: rgba(14,13,10,0.4); backdrop-filter: blur(4px);
+}
+.fm-thumb__role.rec { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+.fm-thumb__stat {
+  position: absolute; bottom: 10px; right: 10px;
+  font-family: 'Work Sans', sans-serif; font-size: 9px; letter-spacing: 0.26em; text-transform: uppercase;
+  padding: 3px 8px; background: var(--paper); color: var(--ink); border: 0.75px solid var(--ink);
+}
+.fm-thumb__stat.proc { background: var(--gold); border-color: var(--gold); }
+.fm-thumb__stat.q { background: transparent; color: var(--ink-mute); border-color: var(--ink-mute); }
+.fm-body { padding: 14px 18px 12px; display: flex; flex-direction: column; gap: 3px; flex: 1; }
+.fm-body h4 { font-family: 'Bodoni Moda', serif; font-weight: 400; font-size: 16px; letter-spacing: -0.005em; color: var(--ink); }
+.fm-body p { font-family: 'Work Sans', sans-serif; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-mute); }
+.fm-actions { display: flex; justify-content: space-between; padding: 10px 18px; border-top: 0.75px solid var(--rule-soft); font-family: 'Work Sans', sans-serif; font-size: 10px; letter-spacing: 0.26em; text-transform: uppercase; }
+.fm-actions a { color: var(--ink); text-decoration: none; border-bottom: 0.75px solid var(--ink); padding-bottom: 2px; }
+.fm-actions a.del { color: var(--ink-mute); border-color: var(--ink-mute); }
+</style>
+</head>
+<body>
+
+<header class="crown">
+  <div class="wordmark">
+    JTransfer
+    <small>Package · amelia@acme‑studio.co</small>
+  </div>
+  <nav class="nav">
+    <a href="main.html">Home</a>
+    <a href="browse.html">Packages</a>
+    <a class="is-current" href="upload.html">New package</a>
+    <a href="login.html">Sign out</a>
+  </nav>
+  <div class="timebar">
+    /app/packages<br/>
+    <b>pk_8f3a</b>
+  </div>
+</header>
+
+<section class="studio">
+  <div class="bc-m"><a href="browse.html">Packages</a> <span>/</span> <b>Q2 campaign review</b></div>
+
+  <div class="studio__head">
+    <div>
+      <div class="section-label" style="margin-bottom: 16px;"><b>Package</b> open · 13 days remaining</div>
+      <h1>Q2 campaign <em>review.</em></h1>
+    </div>
+    <div class="studio__head-meta">
+      <span>Created · <b>Apr 17 · 09:12</b></span>
+      <span>Expires · <b>Apr 30 · 09:12</b></span>
+      <span>Contents · <b>14 files · 2.3 GB</b></span>
+    </div>
+  </div>
+
+  <div class="recipient-bar">
+    <div>
+      <div class="label">Recipient link — anyone with this can download, and upload back</div>
+      <div class="url">https://jtransfer.app/u/rk_2c9f‑8a01‑71e6‑ac44‑fd22‑e0b3</div>
+    </div>
+    <div class="action-cluster">
+      <button class="mini-btn">Copy link</button>
+      <button class="mini-btn">Rotate</button>
+      <a class="mini-btn mini-btn--gold" href="#">Download .zip</a>
+      <button class="mini-btn mini-btn--danger">Close package</button>
+    </div>
+  </div>
+
+  <div class="studio__grid">
+    <div>
+      <label class="quay" for="file-input">
+        <input id="file-input" type="file" multiple hidden />
+        <div class="marker">Upload files</div>
+        <div class="circle-target">+</div>
+        <h3>Drop files <em>here.</em></h3>
+        <p>Chunked in 25 MB parts and uploaded in parallel. Images get thumbnails. Zip contents and text files are previewed inline.</p>
+      </label>
+
+      <div class="roster">
+        <div class="roster__row">
+          <span>#</span><span>File</span><span>Size</span><span>Hash</span><span>Status</span>
+        </div>
+        <div class="roster__row">
+          <span>01</span>
+          <div>
+            <div class="roster__name">brand‑refresh‑v2.sketch</div>
+            <div class="roster__bar"><i style="width: 68%;"></i></div>
+          </div>
+          <span class="l-mute">248.5 MB</span>
+          <span class="l-mute">—</span>
+          <span class="roster__stat">uploading</span>
+        </div>
+        <div class="roster__row">
+          <span>02</span>
+          <div>
+            <div class="roster__name">campaign‑masters.zip</div>
+            <div class="roster__bar"><i style="width: 22%;"></i></div>
+          </div>
+          <span class="l-mute">1.8 GB</span>
+          <span class="l-mute">—</span>
+          <span class="roster__stat">uploading</span>
+        </div>
+        <div class="roster__row">
+          <span>03</span>
+          <div>
+            <div class="roster__name">hero‑01.jpg</div>
+            <div class="roster__bar"><i style="width: 100%;"></i></div>
+          </div>
+          <span class="l-mute">14.2 MB</span>
+          <span class="l-mute">8F3A…</span>
+          <span class="roster__stat gold">processing</span>
+        </div>
+      </div>
+
+      <div class="files-m">
+        <article class="fm-card">
+          <div class="fm-thumb a">
+            <span class="fm-thumb__role">owner</span>
+            <span class="fm-thumb__stat">ready</span>
+          </div>
+          <div class="fm-body">
+            <h4>hero‑banner‑final.jpg</h4>
+            <p>8.4 MB · image/jpeg</p>
+          </div>
+          <div class="fm-actions"><a href="#">Download</a><a href="#" class="del">Delete</a></div>
+        </article>
+
+        <article class="fm-card">
+          <div class="fm-thumb b">
+            <span class="fm-thumb__role">owner</span>
+            <span class="fm-thumb__stat">ready</span>
+          </div>
+          <div class="fm-body">
+            <h4>product‑shot‑03.jpg</h4>
+            <p>6.1 MB · image/jpeg</p>
+          </div>
+          <div class="fm-actions"><a href="#">Download</a><a href="#" class="del">Delete</a></div>
+        </article>
+
+        <article class="fm-card">
+          <div class="fm-thumb placeholder">
+            <span class="fm-thumb__role">owner</span>
+            <span class="fm-thumb__stat">ready</span>
+            <span class="fm-thumb__glyph fm-thumb__glyph--ink">zip</span>
+          </div>
+          <div class="fm-body">
+            <h4>raw‑masters.zip</h4>
+            <p>742 MB · archive · 48 entries</p>
+          </div>
+          <div class="fm-actions"><a href="#">Download</a><a href="#" class="del">Delete</a></div>
+        </article>
+
+        <article class="fm-card">
+          <div class="fm-thumb placeholder">
+            <span class="fm-thumb__role">owner</span>
+            <span class="fm-thumb__stat">ready</span>
+            <span class="fm-thumb__glyph fm-thumb__glyph--ink">pdf</span>
+          </div>
+          <div class="fm-body">
+            <h4>art‑direction‑notes.pdf</h4>
+            <p>2.3 MB · application/pdf</p>
+          </div>
+          <div class="fm-actions"><a href="#">Download</a><a href="#" class="del">Delete</a></div>
+        </article>
+
+        <article class="fm-card">
+          <div class="fm-thumb c">
+            <span class="fm-thumb__role rec">recipient</span>
+            <span class="fm-thumb__stat">ready</span>
+          </div>
+          <div class="fm-body">
+            <h4>countersigned‑scan.jpg</h4>
+            <p>3.2 MB · uploaded by recipient</p>
+          </div>
+          <div class="fm-actions"><a href="#">Download</a><a href="#" class="del">Delete</a></div>
+        </article>
+
+        <article class="fm-card">
+          <div class="fm-thumb d">
+            <span class="fm-thumb__role rec">recipient</span>
+            <span class="fm-thumb__stat">ready</span>
+          </div>
+          <div class="fm-body">
+            <h4>reference‑moodboard.png</h4>
+            <p>11.8 MB · uploaded by recipient</p>
+          </div>
+          <div class="fm-actions"><a href="#">Download</a><a href="#" class="del">Delete</a></div>
+        </article>
+
+        <article class="fm-card">
+          <div class="fm-thumb placeholder">
+            <span class="fm-thumb__role">owner</span>
+            <span class="fm-thumb__stat proc">processing</span>
+            <span class="fm-thumb__glyph fm-thumb__glyph--ink">img</span>
+          </div>
+          <div class="fm-body">
+            <h4>hero‑01.jpg</h4>
+            <p>14.2 MB · generating preview…</p>
+          </div>
+          <div class="fm-actions"><a href="#">Download</a><a href="#" class="del">Cancel</a></div>
+        </article>
+
+        <article class="fm-card">
+          <div class="fm-thumb placeholder">
+            <span class="fm-thumb__role">owner</span>
+            <span class="fm-thumb__stat q">queued</span>
+            <span class="fm-thumb__glyph fm-thumb__glyph--ink">…</span>
+          </div>
+          <div class="fm-body">
+            <h4>raw‑0423.dng</h4>
+            <p>58 MB · queued</p>
+          </div>
+          <div class="fm-actions"><a href="#">Download</a><a href="#" class="del">Cancel</a></div>
+        </article>
+      </div>
+    </div>
+
+    <aside class="panes">
+      <div class="pane">
+        <h4>Package details</h4>
+        <div class="pane-row"><b>Title</b><span>Q2 campaign review</span></div>
+        <div class="pane-row"><b>Status</b><span><em>open</em></span></div>
+        <div class="pane-row"><b>Id</b><span style="font-family: 'Geist Mono', monospace; font-size: 13px;">pk_8f3a</span></div>
+        <div class="pane-row"><b>Created</b><span>Apr 17 · 09:12</span></div>
+        <div class="pane-row"><b>Expires</b><span>Apr 30 · 09:12</span></div>
+        <div class="pane-row"><b>Owner</b><span>amelia@acme‑studio.co</span></div>
+      </div>
+
+      <div class="pane">
+        <h4>Contents</h4>
+        <div class="pane-row"><b>Top‑level files</b><span>14</span></div>
+        <div class="pane-row"><b>From you</b><span>10 files</span></div>
+        <div class="pane-row"><b>From recipient</b><span><em>4 files</em></span></div>
+        <div class="pane-row"><b>Storage</b><span>2.3 GB</span></div>
+        <div class="pane-row"><b>Archive entries</b><span>48 (in raw‑masters.zip)</span></div>
+      </div>
+
+      <div class="pane pane--dark">
+        <h4>How the recipient sees it</h4>
+        <div style="font-family: 'Bodoni Moda', serif; font-size: 18px; font-style: italic; font-weight: 300; line-height: 1.5; margin: 4px 0 14px; color: var(--paper);">
+          They open the link, see your files, and can upload their own back into the same package. They don't need an account.
+        </div>
+        <div style="font-family: 'Work Sans', sans-serif; font-size: 10px; letter-spacing: 0.28em; text-transform: uppercase; color: var(--gold-soft); margin-bottom: 6px;">Current link</div>
+        <div style="font-family: 'Geist Mono', monospace; font-size: 11px; color: rgba(247,244,237,0.68); word-break: break-all; line-height: 1.5;">
+          /u/rk_2c9f‑8a01‑71e6‑ac44‑fd22‑e0b3
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+</body>
+</html>

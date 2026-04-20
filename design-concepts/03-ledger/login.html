@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Sign in — JTransfer</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div class="login-split">
+  <div class="login-brand">
+    <div>
+      <div class="side__brand" style="border: none; padding: 0; margin-bottom: 32px;">
+        <div class="side__logo">J</div>
+        <div class="side__name">JTransfer <small>v0.1 · build 2426</small></div>
+      </div>
+      <div class="hero__kicker" style="background: rgba(119,212,232,0.12); color: var(--accent);"><span class="dot"></span> Passwordless · email + 6‑digit code</div>
+      <h2>Sign in with<br/>a <em>6‑digit</em> code.</h2>
+      <p>We email you a single‑use code. It's valid for 15 minutes. Your session lasts 30 days on this browser. No passwords anywhere.</p>
+    </div>
+
+    <div class="login-testimonials">
+      <div class="testimonial">
+        <p>Easiest onboarding of any transfer tool I've used. Create a package, copy the link, done — the recipient doesn't need an account.</p>
+        <footer>
+          <span class="av">DT</span>
+          David Tanaka · Head of Ops, Meridian Motion
+        </footer>
+      </div>
+      <div class="testimonial">
+        <p>Zip download + preview thumbnails on the recipient side is exactly what my counsel needed for discovery batches.</p>
+        <footer>
+          <span class="av">BL</span>
+          Beacon Legal · counsel team
+        </footer>
+      </div>
+    </div>
+  </div>
+
+  <div class="login-form-wrap">
+    <div class="login-form">
+      <div class="side__brand">
+        <div class="side__logo">J</div>
+        <div class="side__name">Sign in to JTransfer</div>
+      </div>
+      <h3>Enter the code we <em>just emailed</em>.</h3>
+      <p class="sub">We sent a 6‑digit code to <strong style="color: var(--text); font-weight: 500;">amelia@acme‑studio.co</strong>. It's good for 15 minutes.</p>
+
+      <form onsubmit="event.preventDefault();">
+        <div class="field">
+          <label>Email</label>
+          <input type="email" value="amelia@acme-studio.co" />
+        </div>
+        <div class="field">
+          <label>6‑digit code</label>
+          <input type="text" inputmode="numeric" maxlength="6" value="428031" style="letter-spacing: 0.4em; font-family: 'Geist Mono', monospace; font-size: 20px;" />
+        </div>
+
+        <button class="primary-submit">Verify &amp; continue →</button>
+
+        <div class="login-foot">
+          <span>Didn't get it? <a href="#">Resend code</a></span>
+          <a href="#">Different email</a>
+        </div>
+
+        <div class="divider">or</div>
+
+        <div class="sso-row">
+          <button class="sso-btn"><span class="sso-ic" style="background: var(--accent);"></span>Okta</button>
+          <button class="sso-btn"><span class="sso-ic" style="background: var(--gold);"></span>Google</button>
+          <button class="sso-btn"><span class="sso-ic" style="background: var(--success);"></span>Azure AD</button>
+        </div>
+
+        <div style="margin-top: 26px; padding: 12px 14px; border: 1px solid var(--border); border-left: 2px solid var(--gold); background: rgba(214,184,106,0.05); border-radius: 6px; font-size: 12.5px; line-height: 1.55; color: var(--text-2);">
+          <div style="font-family: 'Geist Mono', monospace; font-size: 10.5px; letter-spacing: 0.1em; color: var(--gold); text-transform: uppercase; margin-bottom: 4px;">Dev fallback</div>
+          In local dev the API returns the code inline as <code style="font-family: 'Geist Mono', monospace; color: var(--accent); background: var(--bg-2); padding: 1px 5px; border-radius: 3px;">devCode</code> so you don't need a real mailbox.
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

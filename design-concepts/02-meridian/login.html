@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>JTransfer — Sign in</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<header class="crown">
+  <div class="wordmark">
+    JTransfer
+    <small>Passwordless sign‑in</small>
+  </div>
+  <nav class="nav">
+    <a href="main.html">Home</a>
+    <a href="browse.html">Packages</a>
+    <a href="upload.html">New package</a>
+    <a class="is-current" href="login.html">Sign in</a>
+  </nav>
+  <div class="timebar">
+    Session<br/>
+    <b>secured · TLS 1.3</b>
+  </div>
+</header>
+
+<section class="suite">
+  <div class="suite__left">
+    <div>
+      <div class="section-label"><b>Sign in</b> Owner access</div>
+      <h2>No passwords.<br/>A <em>6‑digit</em><br/>code.</h2>
+      <div class="quote">
+        Enter your email; we send a one‑time code. Enter the code; you're in for 30 days. Recipients don't sign in at all — they just open the link.
+      </div>
+      <div class="cite">— how it works</div>
+    </div>
+
+    <div class="suite__index">
+      <div class="suite__index-row"><b>01</b><span>Owners sign in with a 6‑digit email code.</span><i>15 min TTL</i></div>
+      <div class="suite__index-row"><b>02</b><span>Sessions last 30 days on this browser.</span><i>HTTP‑only cookie</i></div>
+      <div class="suite__index-row"><b>03</b><span>Recipients open a link. No account needed.</span><i>/u/:token</i></div>
+      <div class="suite__index-row"><b>04</b><span>Rotate a link to invalidate a leaked one.</span><i>instant</i></div>
+    </div>
+  </div>
+
+  <div class="suite__right">
+    <div class="suite__form">
+      <div class="section-label"><b>Step 2</b> Enter the code we emailed</div>
+      <h3>Check your inbox.</h3>
+      <p class="ledep">We sent a 6‑digit code to <strong style="color: var(--ink); font-weight: 500;">amelia@acme‑studio.co</strong>. It's good for 15 minutes. You can request a new one if needed.</p>
+
+      <form onsubmit="event.preventDefault();">
+        <div class="m-field">
+          <label>Email</label>
+          <input type="email" value="amelia@acme-studio.co" />
+        </div>
+        <div class="m-field">
+          <label>6‑digit code</label>
+          <input type="text" inputmode="numeric" maxlength="6" value="428 031" style="letter-spacing: 0.25em; font-family: 'Bodoni Moda', serif; font-variation-settings: 'opsz' 96;" />
+        </div>
+
+        <button class="m-submit">
+          <span>Verify &amp; continue</span>
+          <span class="arr">→</span>
+        </button>
+
+        <div class="aux">
+          <span>Didn't get it? <a href="#">Resend code</a></span>
+          <span><a href="#">Use a different email</a></span>
+        </div>
+
+        <div style="margin-top: 38px; padding: 16px 18px; border: 0.75px solid var(--gold); background: rgba(160,138,78,0.08); font-size: 13px; line-height: 1.55;">
+          <div style="font-family: 'Work Sans', sans-serif; font-size: 10px; letter-spacing: 0.28em; text-transform: uppercase; color: var(--gold); margin-bottom: 6px;">Dev fallback</div>
+          <span style="color: var(--ink-2);">Running locally, the API returns the code inline as </span>
+          <code style="font-family: 'Geist Mono', monospace; font-size: 12.5px; color: var(--ink); background: var(--paper); padding: 1px 6px; border: 0.75px solid var(--rule-soft);">devCode</code>
+          <span style="color: var(--ink-2);"> so you don't need a real mailbox.</span>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<div class="fine">
+  <span>JTransfer · passwordless · session TTL 30d</span>
+  <span>Auth cookie · <b style="color: var(--gold); letter-spacing: 0.2em;">jtransfer_session</b></span>
+</div>
+
+</body>
+</html>

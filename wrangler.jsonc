@@ -1,0 +1,101 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "jtransfer",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-04-17",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public"
+  ],
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist/client",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "observability": {
+    "enabled": true
+  },
+  "routes": [
+    {
+      "pattern": "jtransfer.uk",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.jtransfer.uk",
+      "custom_domain": true
+    }
+  ],
+  "upload_source_maps": true,
+  "limits": {
+    "cpu_ms": 300000
+  },
+  "vars": {
+    "APP_ENV": "production",
+    "OWNER_EMAIL": "janekm@gmail.com",
+    "RESEND_FROM_EMAIL": "JTransfer <login@jtransfer.uk>",
+    "PUBLIC_BASE_URL": "https://jtransfer.uk",
+    "PACKAGE_EXPIRY_DAYS": "7",
+    "MAX_PACKAGE_BYTES": "53687091200",
+    "MAX_FILE_BYTES": "5368709120"
+  },
+  "secrets": {
+    "required": ["RESEND_API_KEY", "TOKEN_SIGNING_SECRET"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "jtransfer",
+      "database_id": "e695b60c-e10f-4fe7-991f-1d15cb649d8f",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "FILES_BUCKET",
+      "bucket_name": "jtransfer-files"
+    }
+  ],
+  "images": {
+    "binding": "IMAGES"
+  },
+  "queues": {
+    "producers": [
+      {
+        "binding": "PREVIEW_QUEUE",
+        "queue": "jtransfer-preview"
+      }
+    ],
+    "consumers": [
+      {
+        "queue": "jtransfer-preview",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5
+      }
+    ]
+  },
+  "triggers": {
+    "crons": [
+      "0 2 * * *"
+    ]
+  },
+  "ratelimits": [
+    {
+      "name": "AUTH_RATE_LIMIT",
+      "namespace_id": "1001",
+      "simple": {
+        "limit": 10,
+        "period": 60
+      }
+    },
+    {
+      "name": "PUBLIC_UPLOAD_RATE_LIMIT",
+      "namespace_id": "1002",
+      "simple": {
+        "limit": 120,
+        "period": 60
+      }
+    }
+  ]
+}

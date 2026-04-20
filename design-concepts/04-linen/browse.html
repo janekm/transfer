@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Packages — JTransfer</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<nav class="topnav">
+  <a href="main.html" class="logo">
+    <span class="logo__mark">J</span>
+    JTransfer <small>v0.1</small>
+  </a>
+  <div class="topnav__links">
+    <a href="main.html">Home</a>
+    <a class="is-current" href="browse.html">Packages</a>
+    <a href="upload.html">New package</a>
+    <a href="#">Docs</a>
+  </div>
+  <div class="topnav__right">
+    <span style="font-size: 13px; color: var(--ink-3);">amelia@acme‑studio.co</span>
+    <a href="login.html" class="btn btn--outline">Sign out</a>
+  </div>
+</nav>
+
+<section class="container">
+  <div class="page-head">
+    <div>
+      <div class="kicker">Dashboard · /app</div>
+      <h1 style="margin-top: 14px;">Your <em>packages</em>.</h1>
+      <p>All packages you own — open, closed, and expired. Share a recipient link, close when you're done, or grab everything as a single zip.</p>
+    </div>
+    <div class="page-stats">
+      <div class="page-stat"><b>12</b><span>total</span></div>
+      <div class="page-stat"><b>27.5 GB</b><span>storage</span></div>
+      <div class="page-stat"><b>5</b><span>open</span></div>
+    </div>
+  </div>
+
+  <form class="new-pkg-form" onsubmit="event.preventDefault();">
+    <div>
+      <label>Create a new package</label>
+      <input type="text" placeholder="e.g. Q3 launch assets" value="Quarterly review dropbox" />
+    </div>
+    <div class="ttl-note">Default expiry<br/>7 days</div>
+    <button class="btn btn--primary">＋ Create package</button>
+  </form>
+
+  <div class="tabs">
+    <button class="tab is-on">All <span class="tab-count">12</span></button>
+    <button class="tab">Open <span class="tab-count">5</span></button>
+    <button class="tab">Closed <span class="tab-count">5</span></button>
+    <button class="tab">Expired <span class="tab-count">2</span></button>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 12px; padding: 0 8px; font-size: 13px; color: var(--ink-3);">
+      <span>Sort</span>
+      <button class="btn btn--outline" style="padding: 5px 10px; font-size: 12.5px;">Most recent ⌄</button>
+    </div>
+  </div>
+
+  <div class="package-cards">
+    <article class="p-card">
+      <div class="p-card__body">
+        <h3>Q2 campaign review</h3>
+        <p>14 files including <em style="font-style: italic; color: var(--terracotta);">raw‑masters.zip</em> and 2 recipient uploads. Recipient link active; 13 days until expiry.</p>
+        <div class="p-card__meta">
+          <span><strong>pk_8f3a</strong></span>
+          <span><strong>14</strong> files</span>
+          <span><strong>2.3</strong> GB</span>
+          <span>created <strong>Apr 17</strong></span>
+        </div>
+      </div>
+      <div class="p-card__side">
+        <span class="chip open"><span class="dot"></span>open · 13d</span>
+        <div class="p-card__actions">
+          <button class="btn btn--outline">Copy link</button>
+          <a class="btn btn--ink" href="upload.html">Open →</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="p-card">
+      <div class="p-card__body">
+        <h3>Product shoot — hero images</h3>
+        <p>812 files uploaded from the studio, awaiting recipient review. Large archive — the zip download may take a moment.</p>
+        <div class="p-card__meta">
+          <span><strong>pk_2c9f</strong></span>
+          <span><strong>812</strong> files</span>
+          <span><strong>14.2</strong> GB</span>
+          <span>created <strong>Apr 16</strong></span>
+        </div>
+      </div>
+      <div class="p-card__side">
+        <span class="chip open"><span class="dot"></span>open · 6d</span>
+        <div class="p-card__actions">
+          <button class="btn btn--outline">Copy link</button>
+          <a class="btn btn--ink" href="upload.html">Open →</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="p-card">
+      <div class="p-card__body">
+        <h3>Board deck — April</h3>
+        <p>Single PDF for three countersigners. The recipient link was rotated once after an accidental forward; current link still live.</p>
+        <div class="p-card__meta">
+          <span><strong>pk_b71a</strong></span>
+          <span><strong>1</strong> file</span>
+          <span><strong>18</strong> MB</span>
+          <span>rotated once</span>
+        </div>
+      </div>
+      <div class="p-card__side">
+        <span class="chip open"><span class="dot"></span>open · 5d</span>
+        <div class="p-card__actions">
+          <button class="btn btn--outline">Copy link</button>
+          <a class="btn btn--ink" href="upload.html">Open →</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="p-card">
+      <div class="p-card__body">
+        <h3>Vendor contract — Lumen</h3>
+        <p>Counsel countersigned and uploaded the PDF back into the package. Closed once returned; retained read‑only for audit.</p>
+        <div class="p-card__meta">
+          <span><strong>pk_4e2d</strong></span>
+          <span><strong>3</strong> files</span>
+          <span><strong>4.1</strong> MB</span>
+          <span>closed <strong>Apr 16</strong></span>
+        </div>
+      </div>
+      <div class="p-card__side">
+        <span class="chip closed"><span class="dot"></span>closed</span>
+        <div class="p-card__actions">
+          <a class="btn btn--outline" href="#">Download .zip</a>
+          <a class="btn btn--ink" href="upload.html">Open →</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="p-card">
+      <div class="p-card__body">
+        <h3>Podcast masters — Ep. 14</h3>
+        <p>Two WAVs and a show‑notes markdown delivered to the editor. Awaiting mastered returns; expires in 2 days.</p>
+        <div class="p-card__meta">
+          <span><strong>pk_9a03</strong></span>
+          <span><strong>2</strong> files</span>
+          <span><strong>680</strong> MB</span>
+          <span>created <strong>Apr 12</strong></span>
+        </div>
+      </div>
+      <div class="p-card__side">
+        <span class="chip soon"><span class="dot"></span>open · 2d</span>
+        <div class="p-card__actions">
+          <button class="btn btn--outline">Copy link</button>
+          <a class="btn btn--ink" href="upload.html">Open →</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="p-card">
+      <div class="p-card__body">
+        <h3>Employment paperwork — H. Okafor</h3>
+        <p>3 PDFs, uploaded and downloaded within 24 hours. Retained closed for audit requirements.</p>
+        <div class="p-card__meta">
+          <span><strong>pk_15c7</strong></span>
+          <span><strong>3</strong> files</span>
+          <span><strong>6.2</strong> MB</span>
+          <span>closed <strong>Apr 11</strong></span>
+        </div>
+      </div>
+      <div class="p-card__side">
+        <span class="chip closed"><span class="dot"></span>closed</span>
+        <div class="p-card__actions">
+          <a class="btn btn--outline" href="#">Download .zip</a>
+          <a class="btn btn--ink" href="upload.html">Open →</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="p-card">
+      <div class="p-card__body">
+        <h3>Brand refresh — working files</h3>
+        <p>Sketch + asset exports. Package expired before the final return; data purged on schedule.</p>
+        <div class="p-card__meta">
+          <span><strong>pk_7e11</strong></span>
+          <span><strong>11</strong> files</span>
+          <span><strong>3.8</strong> GB</span>
+          <span>expired <strong>Apr 08</strong></span>
+        </div>
+      </div>
+      <div class="p-card__side">
+        <span class="chip expired"><span class="dot"></span>expired</span>
+        <div class="p-card__actions">
+          <a class="btn btn--ink" href="upload.html">View record</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="p-card">
+      <div class="p-card__body">
+        <h3>Wedding photos — gallery</h3>
+        <p>High‑res JPEGs and RAWs for N. Bhatia. Recipient downloaded the full zip; no uploads back.</p>
+        <div class="p-card__meta">
+          <span><strong>pk_c402</strong></span>
+          <span><strong>248</strong> files</span>
+          <span><strong>6.4</strong> GB</span>
+          <span>closed <strong>Mar 31</strong></span>
+        </div>
+      </div>
+      <div class="p-card__side">
+        <span class="chip closed"><span class="dot"></span>closed</span>
+        <div class="p-card__actions">
+          <a class="btn btn--outline" href="#">Download .zip</a>
+          <a class="btn btn--ink" href="upload.html">Open →</a>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <div class="pagination">
+    <div>Showing <b style="color: var(--ink-2);">1–8</b> of 12</div>
+    <div class="page-btns">
+      <button class="p-btn">‹</button>
+      <button class="p-btn on">1</button>
+      <button class="p-btn">2</button>
+      <button class="p-btn">›</button>
+    </div>
+    <div>Total storage · <b style="color: var(--ink);">27.5 GB</b></div>
+  </div>
+</section>
+
+</body>
+</html>

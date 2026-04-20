@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Packages — JTransfer</title>
+<link rel="stylesheet" href="style.css" />
+<style>
+.new-m {
+  display: grid; grid-template-columns: 1fr auto auto;
+  gap: 20px; align-items: end;
+  padding: 24px 28px; margin-bottom: 36px;
+  border: 0.75px solid var(--ink); background: var(--paper-warm);
+}
+.new-m label { display: block; font-family: 'Work Sans', sans-serif; font-size: 10px; letter-spacing: 0.28em; text-transform: uppercase; color: var(--ink-mute); margin-bottom: 8px; }
+.new-m input { width: 100%; background: transparent; border: none; border-bottom: 0.75px solid var(--ink); font-family: 'Bodoni Moda', serif; font-weight: 300; font-size: 22px; padding: 6px 0 8px; outline: none; color: var(--ink); }
+.new-m input::placeholder { color: var(--ink-mute); font-style: italic; }
+.new-m .hint { font-family: 'Work Sans', sans-serif; font-size: 10px; letter-spacing: 0.26em; text-transform: uppercase; color: var(--ink-mute); padding-bottom: 14px; }
+.create-btn {
+  padding: 14px 26px;
+  background: var(--ink); color: var(--paper);
+  font-family: 'Work Sans', sans-serif; font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase;
+  border: 0.75px solid var(--ink); cursor: pointer;
+  display: inline-flex; align-items: center; gap: 12px;
+}
+.create-btn:hover { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+.create-btn .arr { font-family: 'Bodoni Moda', serif; font-style: italic; font-size: 18px; font-weight: 300; letter-spacing: 0; }
+</style>
+</head>
+<body>
+
+<header class="crown">
+  <div class="wordmark">
+    JTransfer
+    <small>Your packages · amelia@acme‑studio.co</small>
+  </div>
+  <nav class="nav">
+    <a href="main.html">Home</a>
+    <a class="is-current" href="browse.html">Packages</a>
+    <a href="upload.html">New package</a>
+    <a href="login.html">Sign out</a>
+  </nav>
+  <div class="timebar">
+    /app<br/>
+    <b>12 packages · 27.5 GB</b>
+  </div>
+</header>
+
+<section class="gallery">
+  <div class="gallery__head">
+    <div>
+      <div class="section-label" style="margin-bottom: 14px;"><b>Dashboard</b> your packages</div>
+      <h1>Your<br/><em>packages.</em></h1>
+    </div>
+    <div class="count">
+      Trailing 30 days
+      <b>12</b>
+    </div>
+  </div>
+
+  <form class="new-m" onsubmit="event.preventDefault();">
+    <div>
+      <label>Create a new package</label>
+      <input type="text" placeholder="e.g. Q3 launch assets" value="Quarterly review dropbox" />
+    </div>
+    <div class="hint">Default expiry<br/>7 days</div>
+    <button class="create-btn">Create <span class="arr">→</span></button>
+  </form>
+
+  <div class="filters">
+    <div class="pills">
+      <button class="pill is-on">All</button>
+      <button class="pill">Open</button>
+      <button class="pill">Closed</button>
+      <button class="pill">Expired</button>
+    </div>
+    <div class="searchbar">
+      <span class="ic">⌕</span>
+      <input type="search" placeholder="Search by title…" />
+    </div>
+  </div>
+
+  <div class="ledger-table">
+    <div class="l-row">
+      <span>#</span><span>Package</span><span>Contents</span><span style="text-align:center;">Files</span><span style="text-align:center;">Size</span><span style="text-align:center;">Expires</span><span style="text-align:center;">Status</span>
+    </div>
+
+    <div class="l-row">
+      <div class="l-no">01</div>
+      <div>
+        <div class="l-sub">Q2 campaign review</div>
+        <div class="l-mute">pk_8f3a · created Apr 17 · 09:12</div>
+      </div>
+      <div class="l-corr">14 files including <b>raw‑masters.zip</b>, 2 from recipient</div>
+      <div class="l-mute" style="text-align:center;">14</div>
+      <div class="l-mute" style="text-align:center;">2.3 GB</div>
+      <div class="l-mute" style="text-align:center;">in 13d</div>
+      <div class="l-stamp sealed">Open</div>
+    </div>
+
+    <div class="l-row">
+      <div class="l-no">02</div>
+      <div>
+        <div class="l-sub">Product shoot — hero images</div>
+        <div class="l-mute">pk_2c9f · created Apr 16 · 14:18</div>
+      </div>
+      <div class="l-corr">812 files; large zip — download may take a moment</div>
+      <div class="l-mute" style="text-align:center;">812</div>
+      <div class="l-mute" style="text-align:center;">14.2 GB</div>
+      <div class="l-mute" style="text-align:center;">in 6d</div>
+      <div class="l-stamp sealed">Open</div>
+    </div>
+
+    <div class="l-row">
+      <div class="l-no">03</div>
+      <div>
+        <div class="l-sub">Board deck — April</div>
+        <div class="l-mute">pk_b71a · created Apr 16 · 22:05 · link rotated once</div>
+      </div>
+      <div class="l-corr">Single PDF; current link still live</div>
+      <div class="l-mute" style="text-align:center;">1</div>
+      <div class="l-mute" style="text-align:center;">18 MB</div>
+      <div class="l-mute" style="text-align:center;">in 5d</div>
+      <div class="l-stamp sealed">Open</div>
+    </div>
+
+    <div class="l-row">
+      <div class="l-no">04</div>
+      <div>
+        <div class="l-sub">Vendor contract — Lumen</div>
+        <div class="l-mute">pk_4e2d · created Apr 15 · closed Apr 16</div>
+      </div>
+      <div class="l-corr">Counsel countersigned PDF uploaded by recipient</div>
+      <div class="l-mute" style="text-align:center;">3</div>
+      <div class="l-mute" style="text-align:center;">4.1 MB</div>
+      <div class="l-mute" style="text-align:center;">—</div>
+      <div class="l-stamp done">Closed</div>
+    </div>
+
+    <div class="l-row">
+      <div class="l-no">05</div>
+      <div>
+        <div class="l-sub">Podcast masters — Ep. 14</div>
+        <div class="l-mute">pk_9a03 · created Apr 12 · expires soon</div>
+      </div>
+      <div class="l-corr">Two WAVs + show‑notes; awaiting mastered returns</div>
+      <div class="l-mute" style="text-align:center;">2</div>
+      <div class="l-mute" style="text-align:center;">680 MB</div>
+      <div class="l-mute" style="text-align:center;">in 2d</div>
+      <div class="l-stamp transit">Open · soon</div>
+    </div>
+
+    <div class="l-row">
+      <div class="l-no">06</div>
+      <div>
+        <div class="l-sub">Employment paperwork — H. Okafor</div>
+        <div class="l-mute">pk_15c7 · created Apr 10 · closed Apr 11</div>
+      </div>
+      <div class="l-corr">3 PDFs, returned within 24h; retained for audit</div>
+      <div class="l-mute" style="text-align:center;">3</div>
+      <div class="l-mute" style="text-align:center;">6.2 MB</div>
+      <div class="l-mute" style="text-align:center;">—</div>
+      <div class="l-stamp done">Closed</div>
+    </div>
+
+    <div class="l-row">
+      <div class="l-no">07</div>
+      <div>
+        <div class="l-sub">Brand refresh — working files</div>
+        <div class="l-mute">pk_7e11 · created Apr 01 · expired Apr 08</div>
+      </div>
+      <div class="l-corr">Sketch + assets; data purged on schedule</div>
+      <div class="l-mute" style="text-align:center;">11</div>
+      <div class="l-mute" style="text-align:center;">3.8 GB</div>
+      <div class="l-mute" style="text-align:center;">—</div>
+      <div class="l-stamp held">Expired</div>
+    </div>
+
+    <div class="l-row">
+      <div class="l-no">08</div>
+      <div>
+        <div class="l-sub">Wedding photos — gallery</div>
+        <div class="l-mute">pk_c402 · created Mar 28 · closed Mar 31</div>
+      </div>
+      <div class="l-corr">JPEGs + RAWs; full zip downloaded once, no uploads back</div>
+      <div class="l-mute" style="text-align:center;">248</div>
+      <div class="l-mute" style="text-align:center;">6.4 GB</div>
+      <div class="l-mute" style="text-align:center;">—</div>
+      <div class="l-stamp done">Closed</div>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: 1fr auto 1fr; gap: 30px; margin-top: 40px; padding-top: 24px; border-top: 0.75px solid var(--rule); align-items: center;">
+    <div style="font-family: 'Work Sans', sans-serif; font-size: 10px; letter-spacing: 0.28em; text-transform: uppercase; color: var(--ink-mute);">Showing 01–08 of 12</div>
+    <div style="display: flex; gap: 4px;">
+      <button class="pill">‹</button>
+      <button class="pill is-on">1</button>
+      <button class="pill">2</button>
+      <button class="pill">›</button>
+    </div>
+    <div style="text-align: right; font-family: 'Work Sans', sans-serif; font-size: 10px; letter-spacing: 0.28em; text-transform: uppercase; color: var(--ink-mute);">
+      Total · <b style="color: var(--gold);">27.5 GB</b> across 12 packages
+    </div>
+  </div>
+</section>
+
+<div class="fine">
+  <span>JTransfer · /app</span>
+  <span>Signed in · <b style="color: var(--gold); letter-spacing: 0.2em;">amelia@acme‑studio.co</b></span>
+</div>
+
+</body>
+</html>

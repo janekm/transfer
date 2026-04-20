@@ -1,0 +1,2 @@
+RESEND_API_KEY="replace-with-resend-api-key"
+TOKEN_SIGNING_SECRET="replace-with-long-random-secret"

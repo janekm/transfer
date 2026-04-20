@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>JTransfer — simple, secure file transfers</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<nav class="topnav">
+  <a href="main.html" class="logo">
+    <span class="logo__mark">J</span>
+    JTransfer <small>v0.1</small>
+  </a>
+  <div class="topnav__links">
+    <a class="is-current" href="main.html">Home</a>
+    <a href="browse.html">Packages</a>
+    <a href="upload.html">New package</a>
+    <a href="#">Docs</a>
+    <a href="#">Changelog</a>
+  </div>
+  <div class="topnav__right">
+    <a href="login.html" class="btn btn--outline">Sign in</a>
+    <a href="login.html" class="btn btn--primary">Get started →</a>
+  </div>
+</nav>
+
+<section class="main">
+  <div>
+    <div class="kicker">Cloudflare-native · passwordless for owners, link-only for recipients</div>
+    <h1 class="hero-title">Send files, <em>keep it calm</em>.</h1>
+    <p class="hero-lede">
+      JTransfer wraps each transfer in a <strong>package</strong> — a titled bundle with its own recipient link. You upload, they download and upload back, everything sits on Cloudflare R2. No FTP, no new account for the other side, no stress.
+    </p>
+    <div class="hero-cta">
+      <a href="login.html" class="btn btn--primary">Create your first package</a>
+      <a href="browse.html" class="btn btn--outline">Browse your packages</a>
+    </div>
+  </div>
+
+  <div class="hero-visual">
+    <div class="mini-card">
+      <div class="mini-card__icon tc">Q</div>
+      <div>
+        <h5>Q2 campaign review</h5>
+        <p>14 files · 2.3 GB · 2 from recipient</p>
+      </div>
+      <span class="mini-card__status">open</span>
+    </div>
+    <div class="mini-card">
+      <div class="mini-card__icon">P</div>
+      <div>
+        <h5>Product shoot — hero images</h5>
+        <p>812 files · 14.2 GB · expires in 6d</p>
+      </div>
+      <span class="mini-card__status proc">processing</span>
+    </div>
+    <div class="mini-card">
+      <div class="mini-card__icon sg">V</div>
+      <div>
+        <h5>Vendor contract — Lumen</h5>
+        <p>3 files · 4.1 MB · closed yesterday</p>
+      </div>
+      <span class="mini-card__status queued">closed</span>
+    </div>
+    <div class="mini-card">
+      <div class="mini-card__icon ink">B</div>
+      <div>
+        <h5>Board deck — April</h5>
+        <p>1 file · 18 MB · link rotated once</p>
+      </div>
+      <span class="mini-card__status">open</span>
+    </div>
+  </div>
+</section>
+
+<section class="features">
+  <article class="feature">
+    <div class="feature__num">01</div>
+    <h3>Create a <em>package</em>.</h3>
+    <p>The only required field is a title. Defaults to a 7‑day expiry. You get an owner workspace and a recipient link you can rotate at any time.</p>
+    <div class="feature__tag">title · expiry · recipient link</div>
+  </article>
+  <article class="feature">
+    <div class="feature__num">02</div>
+    <h3>Upload &amp; <em>preview</em>.</h3>
+    <p>Files are chunked in 25 MB parts and uploaded in parallel. Images get thumbnails; zip contents and text files are previewed inline so the recipient doesn't have to download to peek.</p>
+    <div class="feature__tag">25 MB chunks · up to 500 entries</div>
+  </article>
+  <article class="feature">
+    <div class="feature__num">03</div>
+    <h3><em>Share</em> the link.</h3>
+    <p>Copy it into an email or Slack. They open the link, download what they need, and can upload their own files back into the same package. No account needed.</p>
+    <div class="feature__tag">/u/:token · bidirectional · no signup</div>
+  </article>
+</section>
+
+<section class="recap">
+  <div>
+    <div class="kicker" style="margin-bottom: 16px;">Why JTransfer</div>
+    <h2>Built for moments when <em>email attachments</em> don't cut it.</h2>
+  </div>
+  <div>
+    <p>JTransfer is a small tool that does one thing well: move a batch of files from you to someone else, and back, without making either of you jump through hoops. It's passwordless on your end, account‑free on theirs, and closes up on its own when you're done.</p>
+    <p>Everything lives on Cloudflare — Workers, R2, and D1. No third‑party storage; no middleware that inspects your files. Previews are generated at the edge.</p>
+    <div class="attrib">— README, April 2026</div>
+  </div>
+</section>
+
+<footer class="foot">
+  <div>
+    <div class="big">Ready when you are.</div>
+    <p style="margin-top: 12px; max-width: 40ch; line-height: 1.7; color: var(--ink-2);">Sign in with your email and make your first package in under a minute. No install, no plan selector — just a text field asking what to call it.</p>
+    <a href="login.html" class="btn btn--primary" style="margin-top: 16px;">Sign in →</a>
+  </div>
+  <div>
+    <h5>Product</h5>
+    <a href="main.html">Home</a><br/>
+    <a href="browse.html">Packages</a><br/>
+    <a href="upload.html">New package</a><br/>
+    <a href="login.html">Sign in</a>
+  </div>
+  <div>
+    <h5>Built on</h5>
+    Cloudflare Workers<br/>
+    R2 · D1 · Hono<br/>
+    Drizzle ORM<br/>
+    React 19 · Vite
+  </div>
+  <div>
+    <h5>Status</h5>
+    Service · <b style="color: var(--sage);">healthy</b><br/>
+    Build · 2426<br/>
+    Region · auto<br/>
+    Support · hello@jtransfer.app
+  </div>
+</footer>
+
+</body>
+</html>

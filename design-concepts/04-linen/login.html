@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Sign in — JTransfer</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<section class="login-wrap">
+  <div class="login-art">
+    <div>
+      <a href="main.html" class="logo">
+        <span class="logo__mark">J</span>
+        JTransfer
+      </a>
+      <div class="kicker" style="margin-top: 40px;">Passwordless sign‑in</div>
+      <h2>No passwords.<br/>Just a <em>6‑digit</em> code.</h2>
+      <p class="lede">Owners sign in with a one‑time code sent by email. Recipients don't sign in at all — they just open the link you send them.</p>
+    </div>
+
+    <div class="login-list">
+      <div class="login-list-item"><b>1</b><span>Enter your email.</span><i></i></div>
+      <div class="login-list-item"><b>2</b><span>We email a 6‑digit code (valid 15 minutes).</span><i></i></div>
+      <div class="login-list-item"><b>3</b><span>Enter the code.</span><i></i></div>
+      <div class="login-list-item"><b>4</b><span>Session sticks for <i>30 days</i> on this browser.</span><i></i></div>
+    </div>
+  </div>
+
+  <div class="login-side">
+    <div class="login-form">
+      <div class="kicker" style="margin-bottom: 14px;">Step 2 of 2</div>
+      <h3>Check your inbox for the <em>code</em>.</h3>
+      <p class="sub">We sent a 6‑digit code to <strong style="color: var(--ink); font-weight: 500;">amelia@acme‑studio.co</strong>. It's valid for 15 minutes — hit resend if it doesn't arrive.</p>
+
+      <form onsubmit="event.preventDefault();">
+        <div class="field">
+          <label>Email</label>
+          <input type="email" value="amelia@acme-studio.co" />
+        </div>
+        <div class="field">
+          <label>6‑digit code</label>
+          <input type="text" inputmode="numeric" maxlength="6" value="428031" style="font-family: ui-monospace, monospace; font-size: 20px; letter-spacing: 0.4em;" />
+        </div>
+
+        <button class="submit">Verify &amp; continue →</button>
+
+        <div class="login-foot">
+          <span>Didn't receive it? <a href="#">Resend</a></span>
+          <a href="#">Use a different email</a>
+        </div>
+
+        <div class="dev-callout">
+          <div class="hdr">▲ Dev fallback</div>
+          When you run JTransfer locally, the API returns the code inline as <code>devCode</code> so you don't need a working mailbox. Handy for testing the full flow against your local wrangler instance.
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

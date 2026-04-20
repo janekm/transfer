@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>JTransfer — Sign in</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<header class="ledger">
+  <div class="mark">
+    <div class="mark__glyph">JTransfer</div>
+    <div class="mark__sub">Passwordless sign‑in</div>
+  </div>
+  <nav class="nav">
+    <a href="main.html">Home</a>
+    <a href="browse.html">Packages</a>
+    <a href="upload.html">New package</a>
+    <a class="is-current" href="login.html">Sign in</a>
+  </nav>
+  <div class="folio">/login</div>
+</header>
+
+<section class="door">
+  <div class="door__plate">
+    <div class="mono mono--sm" style="color: var(--gold); margin-bottom: 36px;">✦ Owner access</div>
+    <h2>No passwords.<br/>Just a <em>6‑digit</em><br/>code.</h2>
+    <p>Enter the email you use for JTransfer. We'll send a one‑time code that's good for 15 minutes. You'll stay signed in on this browser for 30 days.</p>
+
+    <ul>
+      <li>Code TTL <span>15 min</span></li>
+      <li>Session TTL <span>30 days</span></li>
+      <li>Cookie <span>jtransfer_session</span></li>
+      <li>Recipient access <span>via link — no account</span></li>
+    </ul>
+  </div>
+
+  <div class="door__form">
+    <div class="door__form-inner">
+      <div class="mono mono--sm" style="color: var(--rust); margin-bottom: 10px;">✦ Step 2 of 2</div>
+      <h3>Enter the code we<br/>just emailed you.</h3>
+      <p class="lede">Sent to <b style="color: var(--ink);">amelia@acme‑studio.co</b>. Check spam if it's not in the inbox. You can request a new one after 60 seconds.</p>
+
+      <form onsubmit="event.preventDefault();">
+        <div class="field">
+          <span class="field__index mono">01</span>
+          <label>Email</label>
+          <input type="email" value="amelia@acme-studio.co" />
+        </div>
+        <div class="field">
+          <span class="field__index mono">02</span>
+          <label>6‑digit code</label>
+          <input type="text" inputmode="numeric" maxlength="6" placeholder="123456" value="428 031" style="font-family: 'JetBrains Mono', monospace; letter-spacing: 0.3em; font-size: 26px;" />
+        </div>
+
+        <button type="submit" class="cta-btn" style="width: 100%; text-align: center; margin-top: 18px;">
+          Verify &amp; continue →
+        </button>
+
+        <div class="door__aux">
+          <span>Didn't get it? <a href="#">Resend code</a></span>
+          <span><a href="#">Use a different email</a></span>
+        </div>
+
+        <div style="margin-top: 36px; padding: 16px 18px; background: var(--cream-deep); border-left: 3px solid var(--gold); font-size: 13px; line-height: 1.5;">
+          <div class="mono mono--xs" style="color: var(--ink); margin-bottom: 6px;">Dev fallback</div>
+          <span style="font-family: 'Fraunces', serif; font-style: italic; color: var(--ink-soft);">When running locally, the 6‑digit code is returned inline in the API response so you don't need a real mailbox: </span>
+          <code style="font-family: 'JetBrains Mono', monospace; background: var(--cream); padding: 1px 6px; border: 1px solid var(--cardline);">devCode: "428031"</code>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>
