@@ -444,7 +444,7 @@ export function PackageView(props: {
   }
 
   return (
-    <div className="jt flex flex-col">
+    <div className="jt flex flex-1 flex-col bg-background text-foreground">
       <Toaster richColors position="bottom-right" closeButton />
 
       {/* Header */}
