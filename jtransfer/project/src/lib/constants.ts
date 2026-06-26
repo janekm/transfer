@@ -1,0 +1,12 @@
+export const AUTH_COOKIE = "jtransfer_session";
+export const AUTH_CODE_TTL_MS = 15 * 60 * 1000;
+export const OWNER_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+export const SINGLE_UPLOAD_MAX_BYTES = 25 * 1024 * 1024;
+export const PART_SIZE_BYTES = 25 * 1024 * 1024;
+export const TEXT_PREVIEW_BYTES = 64 * 1024;
+export const ZIP_MAX_ENTRIES = 500;
+export const ZIP_MAX_PREVIEWABLE_ENTRIES = 100;
+export const ZIP_MAX_PREVIEW_UNCOMPRESSED_BYTES = 512 * 1024 * 1024;
+export const ZIP_MAX_IMAGE_PREVIEW_SOURCE_BYTES = 25 * 1024 * 1024;
+export const ZIP_MAX_TEXT_PREVIEW_SOURCE_BYTES = 1024 * 1024;
+export const ZIP_MAX_SOURCE_BYTES = 128 * 1024 * 1024;

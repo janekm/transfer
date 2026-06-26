@@ -1,0 +1,152 @@
+/* Tailwind v4 — utilities + theme only (NO preflight) so the legacy
+   styles.css screens keep rendering unchanged during the migration. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme" layer(theme);
+@import "tailwindcss/utilities" layer(utilities);
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* shadcn "Slate" base with a violet accent (matches the Slate prototype). */
+:root {
+  --radius: 0.625rem;
+  --background: #ffffff;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #6d28d9;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --accent: #f5f3ff;
+  --accent-foreground: #5b21b6;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --success: #16a34a;
+  --warning: #d97706;
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: #6d28d9;
+  --sidebar: #f8fafc;
+  --sidebar-foreground: #0f172a;
+  --sidebar-border: #e2e8f0;
+  --chart-1: #6d28d9;
+  --chart-2: #0891b2;
+  --chart-3: #16a34a;
+}
+
+.dark {
+  --background: #0b0f1a;
+  --foreground: #e2e8f0;
+  --card: #0f1524;
+  --card-foreground: #e2e8f0;
+  --popover: #0f1524;
+  --popover-foreground: #e2e8f0;
+  --primary: #8b5cf6;
+  --primary-foreground: #ffffff;
+  --secondary: #1e293b;
+  --secondary-foreground: #e2e8f0;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --accent: #1e1b3a;
+  --accent-foreground: #c4b5fd;
+  --destructive: #f87171;
+  --destructive-foreground: #0b0f1a;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --border: #1e293b;
+  --input: #1e293b;
+  --ring: #8b5cf6;
+  --sidebar: #0f1524;
+  --sidebar-foreground: #e2e8f0;
+  --sidebar-border: #1e293b;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --font-sans: "Inter", -apple-system, system-ui, sans-serif;
+  --font-mono: ui-monospace, "JetBrains Mono", "SF Mono", monospace;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+/* Scoped base for the new Tailwind UI only — leaves the legacy app untouched. */
+@layer base {
+  .jt,
+  .jt *,
+  .jt::before,
+  .jt::after {
+    box-sizing: border-box;
+    border-color: var(--border);
+  }
+  .jt {
+    font-family: var(--font-sans);
+    color: var(--foreground);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  .jt [data-slot="input"]::placeholder,
+  .jt input::placeholder {
+    color: var(--muted-foreground);
+  }
+
+  /* Radix portals (Sheet, Dialog, DropdownMenu, Tooltip) and Sonner toasts
+     render at document.body — outside the .jt scope — so they would inherit
+     the legacy/body font. Force the shadcn theme onto them explicitly. */
+  [data-slot="sheet-content"],
+  [data-slot="dialog-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="tooltip-content"],
+  [data-sonner-toaster],
+  [data-sonner-toast] {
+    font-family: var(--font-sans);
+    color: var(--foreground);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  [data-slot="sheet-content"],
+  [data-slot="sheet-content"] *,
+  [data-slot="dialog-content"],
+  [data-slot="dialog-content"] *,
+  [data-slot="dropdown-menu-content"],
+  [data-slot="dropdown-menu-content"] * {
+    border-color: var(--border);
+  }
+  [data-slot="sheet-content"] [data-slot="input"]::placeholder,
+  [data-slot="dialog-content"] [data-slot="input"]::placeholder,
+  [data-slot="dropdown-menu-content"] [data-slot="input"]::placeholder {
+    color: var(--muted-foreground);
+  }
+}

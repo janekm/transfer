@@ -1,0 +1,81 @@
+/* Option C — Structured. Same palette; keyline-led layout.
+   - Swap shadowed cards for 1px border + subtle hairlines.
+   - Geist Mono labels for stat headers & metadata.
+   - Denser file grid (5-up), smaller thumbnails, more information density.
+   - Status chips become square-ish tags.
+*/
+.opt-c .hero {
+  box-shadow: none;
+  border-color: var(--border-strong);
+  border-radius: 14px;
+  background:
+    linear-gradient(180deg, rgba(73, 119, 244, 0.03), transparent 40%),
+    var(--surface);
+}
+.opt-c .hero h1 { font-size: 40px; }
+
+.opt-c .stat {
+  box-shadow: none;
+  border-radius: 10px;
+  border-color: var(--border-strong);
+}
+.opt-c .stat__label {
+  font-family: "Geist Mono", ui-monospace, monospace;
+  font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--text-3); font-weight: 400;
+}
+.opt-c .stat__val { font-variant-numeric: tabular-nums; }
+
+.opt-c .panel {
+  box-shadow: none;
+  border-radius: 12px;
+  border-color: var(--border-strong);
+}
+
+.opt-c .chip {
+  border-radius: 4px; padding: 2px 7px;
+  font-family: "Geist Mono", monospace; font-size: 10.5px;
+  text-transform: uppercase; letter-spacing: 0.06em;
+}
+
+.opt-c .files-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+.opt-c .fb-card {
+  box-shadow: none;
+  border-radius: 10px;
+  border-color: var(--border-strong);
+}
+.opt-c .fb-card:hover {
+  transform: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+.opt-c .fb-thumb { height: 130px; }
+.opt-c .fb-role, .opt-c .fb-status {
+  border-radius: 4px;
+  font-family: "Geist Mono", monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.opt-c .fb-body h4 { font-size: 13px; }
+.opt-c .fb-body .meta { font-size: 10.5px; }
+
+/* Sidebar gets keyline-led look */
+.opt-c .side__ws { border-radius: 8px; box-shadow: none; border-color: var(--border-strong); }
+.opt-c .side__item.is-current { box-shadow: none; border: 1px solid var(--border-strong); }
+
+/* Workspace header and pkg-hero */
+.opt-c .pkg-hero {
+  border-bottom: 1px solid var(--border-strong);
+}
+.opt-c .pkg-hero h1 { font-size: 30px; }
+.opt-c .pkg-hero__share { box-shadow: none; border-color: var(--border-strong); }
+.opt-c .pkg-hero__share .label {
+  font-family: "Geist Mono", monospace; font-size: 9.5px;
+}
+
+.opt-c .upload-inline { border-radius: 10px; }
+.opt-c .row__meta { font-family: "Geist Mono", monospace; font-size: 11.5px; }

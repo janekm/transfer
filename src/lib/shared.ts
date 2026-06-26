@@ -42,6 +42,7 @@ export interface ImagePreviewDto {
   width?: number;
   height?: number;
   contentType: string;
+  errorCode?: string;
 }
 
 export interface ArchiveEntryDto {
@@ -72,6 +73,7 @@ export interface FileDto {
   previewStatus: PreviewStatus;
   previewKind: PreviewKind;
   downloadUrl: string;
+  shareUrl: string | null;
   previewUrl: string | null;
   textPreview: TextPreviewDto | null;
   archiveEntries: ArchiveEntryDto[];
@@ -107,6 +109,43 @@ export interface UploadStartResponse {
   totalParts: number;
 }
 
+export type UrlImportStatus =
+  | "queued"
+  | "importing"
+  | "completed"
+  | "failed"
+  | "aborted"
+  | "expired";
+
+export interface UrlImportDto {
+  id: string;
+  fileId: string;
+  packageId: string;
+  displayName: string;
+  sourceHost: string;
+  mimeType: string;
+  sizeBytes: number;
+  importedBytes: number;
+  completedParts: number;
+  totalParts: number;
+  status: UrlImportStatus;
+  errorMessage: string | null;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface UrlImportStartResponse {
+  import: UrlImportDto;
+}
+
+export interface UrlImportsResponse {
+  imports: UrlImportDto[];
+}
+
+export interface UploadCompleteRequest {
+  recipientToken?: string;
+}
+
 export interface RecipientViewResponse {
   package: PackageDetailDto;
 }
@@ -121,6 +160,33 @@ export interface SessionResponse {
 
 export interface PackagesListResponse {
   packages: PackageSummaryDto[];
+}
+
+export interface InboxFileDto {
+  file: FileDto;
+  package: PackageSummaryDto;
+}
+
+export interface InboxResponse {
+  files: InboxFileDto[];
+}
+
+export interface ActivityEventDto {
+  id: string;
+  packageId: string;
+  packageTitle: string;
+  actorRole: ActorRole | null;
+  eventType: string;
+  payload: Record<string, unknown>;
+  createdAt: number;
+}
+
+export interface ActivityResponse {
+  events: ActivityEventDto[];
+}
+
+export interface FileShareLinkResponse {
+  url: string;
 }
 
 export interface ApiErrorResponse {

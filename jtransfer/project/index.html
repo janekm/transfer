@@ -1,0 +1,2593 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>JTransfer · Warm signal refinement</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital,wght@0,400;1,400&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" />
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body { min-height: 100%; }
+      body {
+        font-family: "DM Sans", system-ui, sans-serif;
+        background: #e6ebf1;
+        color: #0f1520;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .view-chrome {
+        position: sticky; top: 0; z-index: 50;
+        display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+        gap: 16px; padding: 12px 18px;
+        background: rgba(230, 235, 241, 0.86);
+        backdrop-filter: blur(14px);
+        border-bottom: 1px solid rgba(15,21,32,0.06);
+      }
+      .view-chrome__brand {
+        display: flex; align-items: center; gap: 10px;
+        font-size: 13px; font-weight: 500; color: #0f1520;
+      }
+      .view-chrome__brand b { font-family: "Instrument Serif", serif; font-size: 20px; font-weight: 400; font-style: italic; letter-spacing: -0.01em; }
+      .view-chrome__brand small { color: #5f6d80; font-weight: 400; }
+
+      .brand-mark {
+        display: inline-flex; align-items: center; justify-content: center;
+        flex-shrink: 0;
+      }
+      .brand-mark svg { display: block; }
+
+      .tabs, .subtabs {
+        display: inline-flex; padding: 3px; gap: 2px;
+        background: rgba(255,255,255,0.7);
+        border: 1px solid rgba(15,21,32,0.08);
+        border-radius: 999px;
+      }
+      .tabs button, .subtabs button {
+        font: inherit; font-size: 12.5px; font-weight: 500;
+        padding: 7px 16px; border: none; border-radius: 999px;
+        background: transparent; color: #5f6d80; cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .tabs button.on, .subtabs button.on {
+        background: #0f1520; color: #fff;
+      }
+      .subtabs button.on { background: #fff; color: #0f1520; box-shadow: 0 1px 2px rgba(15,21,32,0.1); }
+
+      .view-chrome__right {
+        display: flex; justify-content: flex-end; gap: 10px; align-items: center;
+        font-size: 12px; color: #5f6d80;
+      }
+      .view-chrome__right .kbd {
+        font-family: "JetBrains Mono", monospace;
+        font-size: 10.5px; padding: 2px 6px; background: rgba(255,255,255,0.7);
+        border: 1px solid rgba(15,21,32,0.08); border-radius: 4px;
+      }
+
+      .stage {
+        padding: 28px 32px 64px;
+      }
+      .stage__caption {
+        max-width: 1440px; margin: 0 auto 16px;
+        display: flex; justify-content: space-between; align-items: baseline;
+        gap: 16px; flex-wrap: wrap;
+      }
+      .stage__caption h2 {
+        font-family: "Instrument Serif", serif; font-style: italic;
+        font-weight: 400; font-size: 26px; letter-spacing: -0.01em;
+      }
+      .stage__caption h2 span { font-family: "DM Sans", sans-serif; font-style: normal; font-weight: 500; font-size: 14px; color: #5f6d80; margin-left: 8px; }
+      .stage__caption p { color: #5f6d80; font-size: 13.5px; max-width: 64ch; }
+
+      .frame {
+        max-width: 1440px; margin: 0 auto;
+        background: #fff; border-radius: 18px; overflow: hidden;
+        border: 1px solid rgba(15,21,32,0.08);
+        box-shadow: 0 30px 80px rgba(15,21,32,0.08), 0 2px 4px rgba(15,21,32,0.04);
+        min-height: 860px;
+      }
+
+      /* Each option scopes its own vars under a class */
+      .opt { isolation: isolate; }
+
+      /* Utility to hide/show panes */
+      .pane { display: none; }
+      .pane.on { display: block; }
+    /* Landing + auth styles. Scoped under .opt-d (warm signal). */
+
+.opt-d .land {
+  min-height: 900px;
+  display: flex; flex-direction: column;
+  background:
+    radial-gradient(1100px 520px at 12% -8%, rgba(198, 154, 58, 0.16), transparent 62%),
+    radial-gradient(900px 460px at 96% 6%, rgba(73, 119, 244, 0.08), transparent 60%),
+    linear-gradient(180deg, #faf6ec 0%, #f3efe6 100%);
+  position: relative;
+  color: var(--text);
+}
+
+.opt-d .land__nav {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 18px 32px;
+}
+.opt-d .land__mark {
+  display: inline-flex; align-items: center; gap: 10px;
+}
+.opt-d .land__mark-j {
+  width: 28px; height: 28px; border-radius: 7px;
+  background: linear-gradient(135deg, var(--gold) 0%, #a47a26 60%, var(--accent) 140%);
+  color: #fff; display: grid; place-items: center;
+  font-family: "Instrument Serif", serif; font-style: italic; font-size: 17px; line-height: 1;
+}
+.opt-d .land__mark-name {
+  font-family: "DM Sans", sans-serif; font-weight: 500; font-size: 15px; letter-spacing: -0.01em;
+}
+.opt-d .land__nav-right {
+  display: inline-flex; align-items: center; gap: 20px;
+}
+.opt-d .land__nav-right a {
+  font-size: 13.5px; color: var(--text-2); font-weight: 500;
+  cursor: default;
+}
+.opt-d .land__nav-right a:hover { color: var(--text); }
+
+.opt-d .land__eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 5px 10px; background: rgba(198, 154, 58, 0.14); color: #8a6718;
+  border-radius: 999px; font-size: 11.5px; font-weight: 500;
+}
+.opt-d .land__eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+
+.opt-d .land__h {
+  font-family: "DM Sans", sans-serif;
+  font-weight: 500; letter-spacing: -0.025em; line-height: 1.03;
+  color: var(--text);
+}
+.opt-d .land__h em {
+  font-family: "Instrument Serif", serif; font-style: italic; color: #a47a26; font-weight: 400;
+}
+.opt-d .land__sub {
+  color: var(--text-2); line-height: 1.55;
+}
+.opt-d .land__note {
+  font-family: "Geist Mono", monospace;
+  font-size: 11px; color: var(--text-3); margin-top: 10px; letter-spacing: 0.02em;
+}
+
+.opt-d .land__auth {
+  display: flex; gap: 8px; align-items: stretch;
+  margin-top: 22px; max-width: 440px;
+}
+.opt-d .land__field {
+  flex: 1; position: relative;
+  display: flex; flex-direction: column;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 7px 12px 8px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.opt-d .land__field:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+.opt-d .land__field-label {
+  font-family: "Geist Mono", monospace;
+  font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--text-3);
+}
+.opt-d .land__field input {
+  border: none; outline: none; background: transparent; padding: 1px 0 0;
+  font: inherit; font-size: 14.5px; color: var(--text);
+  font-family: "DM Sans", sans-serif;
+}
+.opt-d .land__auth .btn--primary {
+  padding: 0 18px; font-size: 14px; border-radius: 10px;
+  box-shadow: 0 10px 24px rgba(73, 119, 244, 0.22);
+}
+
+.opt-d .land__foot {
+  padding: 22px 32px 28px;
+  font-size: 12px; color: var(--text-3);
+  display: flex; gap: 12px; align-items: center;
+}
+.opt-d .land__foot .sep { color: var(--text-4); }
+.opt-d .land__foot a { color: var(--text-2); cursor: default; }
+.opt-d .land__foot a:hover { color: var(--text); }
+
+/* ----- Quieter variant: centered ----- */
+.opt-d .land--quiet .land__main {
+  flex: 1;
+  display: flex; flex-direction: column; align-items: center;
+  text-align: center;
+  padding: 48px 32px 24px;
+  max-width: 960px; margin: 0 auto; width: 100%;
+}
+.opt-d .land--quiet .land__h {
+  font-size: clamp(44px, 5.4vw, 60px);
+  max-width: 16ch;
+  margin: 18px 0 14px;
+}
+.opt-d .land--quiet .land__sub {
+  font-size: 16px; max-width: 48ch;
+}
+.opt-d .land--quiet .land__auth { margin: 26px auto 0; }
+.opt-d .land--quiet .land__field { text-align: left; }
+.opt-d .land--quiet .land__preview {
+  margin-top: 54px;
+  width: 100%;
+  max-width: 1080px;
+  transform-origin: 50% 0;
+}
+
+/* ----- Bolder variant: split ----- */
+.opt-d .land--bold .land__split {
+  flex: 1;
+  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+  gap: 48px;
+  padding: 24px 32px 40px;
+  max-width: 1320px; margin: 0 auto; width: 100%;
+  align-items: center;
+}
+.opt-d .land--bold .land__left { max-width: 560px; }
+.opt-d .land--bold .land__h {
+  font-size: clamp(44px, 5.2vw, 64px);
+  letter-spacing: -0.03em;
+  margin: 18px 0 18px;
+  max-width: 14ch;
+}
+.opt-d .land--bold .land__h em {
+  font-size: 0.96em;
+}
+.opt-d .land--bold .land__sub {
+  font-size: 16.5px; max-width: 40ch;
+}
+
+.opt-d .land--bold .land__feats {
+  margin-top: 36px;
+  display: grid; grid-template-columns: 1fr;
+  border-top: 1px solid var(--border);
+}
+.opt-d .land--bold .land__feats > div {
+  display: grid; grid-template-columns: minmax(160px, 180px) 1fr; gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.opt-d .land--bold .land__feats dt {
+  font-family: "Geist Mono", monospace;
+  font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--text-2); font-weight: 500;
+  padding-top: 1px;
+}
+.opt-d .land--bold .land__feats dd { color: var(--text-2); font-size: 13.5px; }
+
+.opt-d .land--bold .land__right { align-self: center; }
+.opt-d .land--bold .land__preview--tall { width: 100%; }
+
+/* ----- Preview frame (shared) ----- */
+.opt-d .land__preview {
+  border: 1px solid rgba(207, 195, 169, 0.9);
+  border-radius: 16px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 40px 90px rgba(80, 60, 20, 0.14), 0 8px 24px rgba(80, 60, 20, 0.08);
+}
+.opt-d .land__preview-chrome {
+  display: flex; align-items: center; gap: 6px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(255,252,245,1), rgba(250,245,233,1));
+}
+.opt-d .land__preview-chrome span {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: rgba(120, 100, 70, 0.22);
+}
+.opt-d .land__preview-chrome span:first-child { background: #e2a4a4; }
+.opt-d .land__preview-chrome span:nth-child(2) { background: #e5c58e; }
+.opt-d .land__preview-chrome span:nth-child(3) { background: #a4c9a2; }
+.opt-d .land__preview-url {
+  margin-left: 12px;
+  font-family: "Geist Mono", monospace;
+  font-size: 11.5px; color: var(--text-3);
+}
+
+/* Mock app preview grid */
+.opt-d .mpv {
+  background: linear-gradient(180deg, #faf7ee, #f5efdd);
+}
+.opt-d .mpv__bar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255, 253, 246, 0.8);
+}
+.opt-d .mpv__crumbs {
+  font-size: 13px; color: var(--text-2);
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.opt-d .mpv__crumbs b { color: var(--text); font-weight: 500; }
+.opt-d .mpv__crumbs b em {
+  font-family: "Instrument Serif", serif; font-style: italic; color: #a47a26; font-weight: 400;
+}
+.opt-d .mpv__crumbs .sep { color: var(--text-4); }
+.opt-d .mpv__bar-right { display: inline-flex; gap: 8px; }
+.opt-d .mpv__ic {
+  width: 22px; height: 22px; border-radius: 6px;
+  background: rgba(255, 253, 246, 0.95);
+  border: 1px solid var(--border);
+}
+.opt-d .mpv__grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+  padding: 16px;
+}
+.opt-d .mpv__card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 10px; overflow: hidden;
+  box-shadow: 0 1px 2px rgba(80,60,20,0.04);
+}
+.opt-d .mpv__thumb { position: relative; overflow: hidden; background: linear-gradient(180deg, #f4ecd9, #ece2c7); }
+.opt-d .mpv__role {
+  position: absolute; top: 8px; left: 8px;
+  padding: 2px 7px; font-size: 10px; border-radius: 999px;
+  background: rgba(255,255,255,0.9); color: var(--text-2);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(10px); font-weight: 500;
+}
+.opt-d .mpv__role.rec { background: var(--gold); color: #2b1f04; border-color: #a47a26; }
+.opt-d .mpv__body { padding: 8px 10px; border-top: 1px solid var(--border); }
+.opt-d .mpv__name {
+  font-size: 12px; font-weight: 500;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.opt-d .mpv__meta {
+  font-family: "Geist Mono", monospace;
+  font-size: 10.5px; color: var(--text-3); margin-top: 2px;
+}
+
+/* -------- Auth modal -------- */
+.opt-d .auth-backdrop {
+  position: absolute; inset: 0; z-index: 40;
+  background: rgba(40, 28, 10, 0.38);
+  backdrop-filter: blur(8px) saturate(1.1);
+  display: grid; place-items: center;
+  animation: auth-fade 0.18s ease-out;
+}
+@keyframes auth-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.opt-d .auth-modal {
+  position: relative;
+  width: min(420px, 92%);
+  background: #fffdf7;
+  border: 1px solid rgba(207, 195, 169, 0.9);
+  border-radius: 16px;
+  padding: 32px 32px 26px;
+  box-shadow: 0 40px 120px rgba(80, 60, 20, 0.28);
+  animation: auth-pop 0.24s cubic-bezier(0.2, 1, 0.3, 1);
+}
+@keyframes auth-pop {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.opt-d .auth-modal__x {
+  position: absolute; top: 14px; right: 14px;
+  width: 28px; height: 28px; border-radius: 7px;
+  background: transparent; border: 1px solid transparent;
+  color: var(--text-3);
+  display: grid; place-items: center; cursor: default;
+}
+.opt-d .auth-modal__x:hover { background: rgba(198,154,58,0.1); color: var(--text); }
+
+.opt-d .auth-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 4px 10px; background: rgba(198,154,58,0.14); color: #8a6718;
+  border-radius: 999px; font-size: 11px; font-weight: 500;
+  margin-bottom: 14px;
+}
+.opt-d .auth-eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+
+.opt-d .auth-h {
+  font-family: "DM Sans", sans-serif;
+  font-weight: 500; font-size: 30px; letter-spacing: -0.025em; line-height: 1.1;
+  margin-bottom: 6px;
+}
+.opt-d .auth-h em {
+  font-family: "Instrument Serif", serif; font-style: italic; color: #a47a26; font-weight: 400;
+}
+.opt-d .auth-sub {
+  color: var(--text-2); font-size: 14px; line-height: 1.55;
+  margin-bottom: 20px;
+}
+.opt-d .auth-sub b { color: var(--text); font-weight: 500; }
+
+.opt-d .auth-form { display: flex; flex-direction: column; gap: 12px; }
+.opt-d .auth-field {
+  display: flex; flex-direction: column;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 14px 10px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.opt-d .auth-field:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+.opt-d .auth-field span {
+  font-family: "Geist Mono", monospace;
+  font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--text-3);
+}
+.opt-d .auth-field input {
+  border: none; outline: none; background: transparent;
+  font: inherit; font-size: 15px; color: var(--text);
+  font-family: "DM Sans", sans-serif; padding: 2px 0 0;
+}
+
+.opt-d .auth-submit {
+  padding: 12px 18px; font-size: 14.5px; border-radius: 10px;
+  width: 100%; margin-top: 2px;
+}
+.opt-d .auth-err {
+  font-size: 12.5px; color: var(--crit);
+  background: rgba(213,93,93,0.08);
+  border: 1px solid rgba(213,93,93,0.2);
+  padding: 8px 12px; border-radius: 8px;
+}
+.opt-d .auth-foot {
+  margin-top: 14px;
+  font-size: 11.5px; color: var(--text-3);
+  font-family: "Geist Mono", monospace; letter-spacing: 0.02em;
+}
+.opt-d .auth-foot a { color: var(--text-2); cursor: default; }
+.opt-d .auth-foot a:hover { color: var(--text); }
+
+/* Code input row */
+.opt-d .code-row {
+  display: grid; grid-template-columns: repeat(6, 1fr);
+  gap: 8px; margin: 4px 0 4px;
+}
+.opt-d .code-row input {
+  aspect-ratio: 1 / 1.2;
+  border: 1px solid var(--border);
+  background: #fff;
+  border-radius: 10px;
+  text-align: center;
+  font-family: "Geist Mono", "JetBrains Mono", monospace;
+  font-size: 24px; font-weight: 500;
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.opt-d .code-row input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+.opt-d .code-row.is-err input {
+  border-color: rgba(213,93,93,0.4);
+  background: rgba(213,93,93,0.04);
+}
+
+/* Success state */
+.opt-d .auth-success {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 6px 0 4px;
+}
+.opt-d .auth-success__ring {
+  width: 64px; height: 64px; border-radius: 50%;
+  background: rgba(47, 163, 107, 0.12);
+  color: #2fa36b;
+  display: grid; place-items: center;
+  border: 1px solid rgba(47, 163, 107, 0.24);
+  position: relative;
+  animation: auth-pop 0.32s cubic-bezier(0.2, 1, 0.3, 1);
+}
+.opt-d .auth-success__ring::before {
+  content: "";
+  position: absolute; inset: -6px;
+  border-radius: 50%;
+  border: 1px solid rgba(47, 163, 107, 0.22);
+  opacity: 0.55;
+  animation: auth-ring 1.4s ease-out infinite;
+}
+@keyframes auth-ring {
+  0% { transform: scale(0.85); opacity: 0.7; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+
+</style>
+  </head>
+  <body>
+    <div id="root">
+      <div style="padding:80px;text-align:center;color:#5f6d80">Loading design…</div>
+    </div>
+
+    <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+    <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+    <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+    <style>
+/* Shared design system, lifted from src/client/styles.css and tightened.
+   Each option (.opt-a … .opt-d) scopes its overrides on top of this. */
+
+.opt {
+  --bg: #edf3fb;
+  --bg-2: #f7faff;
+  --bg-3: #e8eff8;
+  --surface: #ffffff;
+  --surface-2: #f4f8fe;
+  --border: #dbe5f1;
+  --border-strong: #c8d6e8;
+  --text: #18253a;
+  --text-2: #5f7188;
+  --text-3: #8594a8;
+  --text-4: #a6b3c3;
+  --accent: #4977f4;
+  --accent-2: #3c69dd;
+  --accent-dim: rgba(73, 119, 244, 0.1);
+  --success: #2fa36b;
+  --warn: #e2a84d;
+  --crit: #d55d5d;
+  --gold: #d6b86a;
+  --shadow-lg: 0 30px 80px rgba(67, 93, 136, 0.12);
+  --shadow-md: 0 14px 32px rgba(67, 93, 136, 0.08);
+  --shadow-sm: 0 1px 2px rgba(67, 93, 136, 0.06), 0 2px 6px rgba(67, 93, 136, 0.05);
+
+  font-family: "DM Sans", -apple-system, system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+  background-image:
+    radial-gradient(900px 520px at 18% -10%, rgba(73, 119, 244, 0.06), transparent 60%),
+    radial-gradient(900px 520px at 100% 110%, rgba(145, 178, 241, 0.06), transparent 60%);
+  position: relative;
+  overflow: hidden;
+}
+
+/* ——— Shell ——— */
+.opt .shell { display: grid; grid-template-columns: 244px 1fr; min-height: 860px; }
+.opt .shell--recipient { grid-template-columns: 224px 1fr; }
+
+.opt .side {
+  background: rgba(255, 255, 255, 0.72);
+  border-right: 1px solid rgba(219, 229, 241, 0.9);
+  backdrop-filter: blur(22px);
+  display: flex; flex-direction: column;
+  padding: 16px 14px;
+}
+
+.opt .side__brand {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 8px 18px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 14px;
+}
+.opt .side__logo {
+  width: 30px; height: 30px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 50%, var(--gold) 100%);
+  display: grid; place-items: center;
+  color: #fff;
+  font-family: "Instrument Serif", serif;
+  font-style: italic; font-size: 20px; line-height: 1;
+}
+.opt .side__name { font-weight: 600; font-size: 14px; letter-spacing: -0.005em; }
+.opt .side__name small {
+  display: block; font-size: 10.5px; letter-spacing: 0.08em;
+  color: var(--text-3); font-weight: 400; text-transform: uppercase; margin-top: 2px;
+}
+
+.opt .side__ws {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 9px 10px; margin-bottom: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-sm);
+}
+.opt .side__ws-left { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
+.opt .ws-sq {
+  width: 22px; height: 22px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  border-radius: 6px;
+  font-size: 10px; display: grid; place-items: center;
+  color: #fff; font-weight: 700;
+}
+.opt .side__ws-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.opt .side__ws-ch { color: var(--text-3); display: inline-flex; }
+
+.opt .side__group { margin-bottom: 14px; }
+.opt .side__label {
+  padding: 6px 10px; font-size: 10.5px;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--text-4); font-weight: 500;
+}
+
+.opt .side__item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px; color: var(--text-2);
+  border-radius: 8px; font-size: 13px; font-weight: 500;
+  margin-bottom: 1px; position: relative;
+  cursor: default;
+}
+.opt .side__item:hover { background: var(--surface); color: var(--text); }
+.opt .side__item.is-current { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
+.opt .side__item.is-current::before {
+  content: ""; position: absolute;
+  left: -14px; top: 8px; bottom: 8px; width: 2px;
+  background: var(--accent); border-radius: 0 2px 2px 0;
+}
+
+.opt .side__bottom { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--border); }
+.opt .side__user { display: flex; align-items: center; gap: 10px; padding: 6px 8px; }
+.opt .side__avatar {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), #7ca3ff);
+  display: grid; place-items: center; color: #fff; font-size: 11px; font-weight: 700;
+}
+.opt .side__user-meta { font-size: 12.5px; font-weight: 500; }
+.opt .side__user-meta small { display: block; font-size: 11px; color: var(--text-3); font-weight: 400; margin-top: 1px; }
+
+/* ——— Main ——— */
+.opt .main { display: flex; flex-direction: column; min-height: 100%; }
+
+.opt .topbar {
+  display: grid; grid-template-columns: 1fr auto;
+  align-items: center; padding: 12px 24px;
+  border-bottom: 1px solid rgba(219, 229, 241, 0.9);
+  background: rgba(255, 255, 255, 0.74);
+  backdrop-filter: blur(14px);
+  position: sticky; top: 0; z-index: 20;
+}
+.opt .crumbs { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text-2); }
+.opt .crumbs b { color: var(--text); font-weight: 500; }
+.opt .crumbs .sep { color: var(--text-4); }
+
+.opt .topbar__actions { display: flex; align-items: center; gap: 10px; }
+
+.opt .search {
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(255,255,255,0.9);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 7px 10px;
+  min-width: 280px; color: var(--text-3); font-size: 13px;
+  box-shadow: var(--shadow-sm);
+}
+.opt .search input { background: transparent; border: none; outline: none; color: var(--text); flex: 1; font: inherit; }
+.opt .search input::placeholder { color: var(--text-3); }
+.opt .kbd {
+  font-family: "Geist Mono", ui-monospace, monospace;
+  font-size: 10.5px; background: var(--bg-2);
+  border: 1px solid var(--border); color: var(--text-3);
+  padding: 2px 5px; border-radius: 4px;
+}
+
+.opt .page { padding: 28px 36px 48px; max-width: 1400px; width: 100%; margin: 0 auto; }
+.opt .page--package { max-width: none; padding: 0; }
+
+/* ——— Hero ——— */
+.opt .hero {
+  display: grid; grid-template-columns: 1.35fr 1fr;
+  gap: 32px;
+  margin-bottom: 28px;
+  padding: 32px;
+  border: 1px solid rgba(219, 229, 241, 0.9);
+  border-radius: 18px;
+  background:
+    radial-gradient(900px 320px at 100% 0%, rgba(73, 119, 244, 0.1), transparent 58%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.96)),
+    var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+.opt .hero__kicker {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 5px 10px; background: var(--accent-dim); color: var(--accent);
+  border-radius: 999px; font-size: 11.5px; font-weight: 500; margin-bottom: 18px;
+}
+.opt .hero__kicker .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.opt .hero h1 {
+  font-family: "DM Sans", sans-serif;
+  font-weight: 500; font-size: 46px; line-height: 1.02;
+  letter-spacing: -0.03em; max-width: 16ch; margin-bottom: 16px;
+}
+.opt .hero h1 em,
+.opt .pkg-hero h1 em,
+.opt .serif {
+  font-family: "Instrument Serif", serif; font-style: italic;
+  color: var(--accent); font-weight: 400;
+}
+.opt .hero p { color: var(--text-2); font-size: 15px; line-height: 1.65; max-width: 52ch; }
+
+.opt .cta-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+
+.opt .hero__stat {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: center;
+}
+.opt .stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 18px;
+  display: flex; flex-direction: column; gap: 4px;
+  box-shadow: var(--shadow-sm);
+}
+.opt .stat__label {
+  font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--text-3); font-weight: 500;
+}
+.opt .stat__val { font-weight: 500; font-size: 26px; letter-spacing: -0.02em; }
+.opt .stat__change { font-family: "Geist Mono", monospace; font-size: 11px; color: var(--text-3); }
+
+/* ——— Buttons ——— */
+.opt .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 8px 14px; font-size: 13px; font-weight: 500;
+  background: rgba(255,255,255,0.92);
+  border: 1px solid var(--border); color: var(--text);
+  border-radius: 9px; cursor: pointer; transition: all 0.14s ease;
+}
+.opt .btn:hover { background: var(--surface-2); border-color: var(--border-strong); }
+.opt .btn--primary {
+  background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600;
+  box-shadow: 0 10px 24px rgba(73, 119, 244, 0.2);
+}
+.opt .btn--primary:hover { background: var(--accent-2); border-color: var(--accent-2); }
+.opt .btn--ghost { background: transparent; border-color: transparent; color: var(--text-2); box-shadow: none; }
+.opt .btn--ghost:hover { background: var(--surface); color: var(--text); }
+.opt .btn--danger { color: var(--crit); border-color: rgba(213, 93, 93, 0.24); }
+
+.opt .icon-action {
+  position: relative; width: 36px; height: 36px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--border); border-radius: 10px;
+  background: rgba(255,255,255,0.92); color: var(--text-2);
+  transition: all 0.16s ease;
+  cursor: default;
+}
+.opt .icon-action:hover {
+  border-color: rgba(73, 119, 244, 0.28);
+  background: var(--accent); color: #fff;
+  transform: translateY(-1px);
+}
+.opt .icon-action.is-danger:hover { background: var(--crit); border-color: rgba(213, 93, 93, 0.24); }
+
+/* ——— Status chips ——— */
+.opt .chip {
+  font-size: 11px; font-weight: 500; padding: 3px 9px;
+  border-radius: 999px; letter-spacing: 0.01em;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.opt .chip .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.opt .chip--ok { background: rgba(47, 163, 107, 0.12); color: var(--success); }
+.opt .chip--hold { background: rgba(226, 168, 77, 0.16); color: var(--warn); }
+.opt .chip--crit { background: rgba(213, 93, 93, 0.14); color: var(--crit); }
+.opt .chip--neutral { background: var(--bg-3); color: var(--text-3); }
+.opt .chip--accent { background: var(--accent-dim); color: var(--accent); }
+
+/* ——— Activity / list rows ——— */
+.opt .panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px;
+  box-shadow: var(--shadow-sm);
+}
+.opt .panel__head {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 10px;
+}
+.opt .panel__head h3 { font-size: 15px; font-weight: 600; letter-spacing: -0.005em; }
+.opt .panel__head .sub { color: var(--text-3); font-size: 12px; font-family: "Geist Mono", monospace; }
+
+.opt .row {
+  display: grid; grid-template-columns: 20px 1fr auto auto; gap: 14px;
+  padding: 12px 4px; align-items: center;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.opt .row:last-child { border-bottom: none; }
+.opt .row:hover { background: rgba(73,119,244,0.025); }
+.opt .row__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); justify-self: center; }
+.opt .row__dot.w { background: var(--warn); }
+.opt .row__dot.c { background: var(--text-4); }
+.opt .row__dot.x { background: var(--crit); }
+.opt .row__title { color: var(--text); font-weight: 500; }
+.opt .row__meta { color: var(--text-3); font-size: 12px; }
+.opt .row__time { font-family: "Geist Mono", monospace; font-size: 11.5px; color: var(--text-3); }
+
+
+/* ——— Folder path bar (inside workspace main) ——— */
+.opt .folder-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; padding: 14px 24px 8px;
+  border-bottom: 1px solid transparent;
+}
+.opt .folder-bar__path {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12.5px; color: var(--text-3); min-width: 0; flex: 1; flex-wrap: wrap;
+}
+.opt .folder-bar__crumb {
+  display: inline-flex; align-items: center; gap: 6px;
+  color: var(--text-2); cursor: default;
+  padding: 3px 6px; border-radius: 6px;
+  transition: background 0.12s;
+}
+.opt .folder-bar__crumb:hover { background: rgba(15,21,32,0.04); color: var(--text); }
+.opt .folder-bar__crumb.is-current {
+  color: var(--text); font-weight: 500;
+}
+.opt .folder-bar__sep { color: var(--text-4); font-size: 11px; }
+.opt .folder-bar__search {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 10px 6px 10px; flex-shrink: 0;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; min-width: 240px; max-width: 320px;
+  box-shadow: var(--shadow-sm);
+}
+.opt .folder-bar__search input {
+  border: none; outline: none; background: transparent;
+  font: inherit; font-size: 12.5px; color: var(--text);
+  flex: 1; min-width: 0;
+}
+.opt .folder-bar__search input::placeholder { color: var(--text-3); }
+.opt .folder-bar__search .kbd {
+  font-family: "Geist Mono", monospace; font-size: 10.5px;
+  color: var(--text-3); padding: 2px 5px;
+  border: 1px solid var(--border); border-radius: 4px;
+  background: rgba(0,0,0,0.02);
+}
+
+/* ——— Workspace ——— */
+.opt .workspace-header {
+  display: grid; grid-template-columns: minmax(280px, 1fr) auto;
+  gap: 14px; align-items: center;
+  padding: 14px 24px;
+  border-bottom: 1px solid rgba(219, 229, 241, 0.9);
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(14px);
+  position: sticky; top: 0; z-index: 15;
+}
+.opt .workspace-header__actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.opt .pkg-hero {
+  padding: 26px 24px 22px;
+  border-bottom: 1px solid var(--border);
+  display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: end;
+}
+.opt .pkg-hero__eyebrow {
+  display: flex; gap: 10px; align-items: center;
+  color: var(--text-3); font-size: 12px;
+  margin-bottom: 10px;
+}
+.opt .pkg-hero h1 {
+  font-family: "DM Sans", sans-serif;
+  font-weight: 500; font-size: 32px; letter-spacing: -0.025em; line-height: 1.1;
+  margin-bottom: 10px;
+}
+.opt .pkg-hero__meta {
+  display: flex; gap: 14px; flex-wrap: wrap; align-items: center;
+  font-size: 12.5px; color: var(--text-2);
+}
+.opt .pkg-hero__meta .sep { color: var(--text-4); }
+.opt .pkg-hero__meta .mono { font-family: "Geist Mono", monospace; font-size: 11.5px; color: var(--text-3); }
+
+.opt .pkg-hero__share {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 8px 10px 8px 12px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; box-shadow: var(--shadow-sm);
+}
+.opt .pkg-hero__share .label {
+  font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--text-3); font-weight: 500;
+}
+.opt .pkg-hero__share .url {
+  font-family: "Geist Mono", monospace; font-size: 12.5px;
+  color: var(--text); max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.opt .files-head {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 14px; flex-wrap: wrap;
+  padding: 18px 24px 12px;
+}
+.opt .files-head h2 {
+  font-family: "DM Sans", sans-serif;
+  font-weight: 500; font-size: 18px; letter-spacing: -0.01em;
+}
+.opt .files-head .count { font-family: "Geist Mono", monospace; font-size: 12px; color: var(--text-3); margin-left: 8px; }
+
+.opt .tabs {
+  display: inline-flex; padding: 3px;
+  background: var(--surface);
+  border: 1px solid var(--border); border-radius: 8px;
+}
+.opt .tabs button {
+  font: inherit; padding: 6px 12px; font-size: 12.5px; font-weight: 500;
+  background: transparent; border: none; color: var(--text-3);
+  border-radius: 6px; cursor: default;
+}
+.opt .tabs button.on { background: var(--bg-3); color: var(--text); }
+.opt .tabs .n { font-family: "Geist Mono", monospace; font-size: 11px; color: var(--text-3); margin-left: 4px; }
+
+/* File grid */
+.opt .files-grid {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  padding: 0 24px 40px;
+}
+
+.opt .fb-type {
+  position: absolute; top: 10px; left: 10px;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 8px 3px 6px; border-radius: 7px;
+  font-family: "Geist Mono", monospace; font-size: 10.5px; font-weight: 500;
+  text-transform: uppercase; letter-spacing: 0.04em;
+  color: var(--text-2);
+  background: rgba(255,255,255,0.92); backdrop-filter: blur(10px);
+  border: 1px solid var(--border);
+}
+.opt .fb-type svg { color: var(--text-3); }
+/* Move fb-role to top-right */
+.opt .fb-card .fb-role {
+  position: absolute; top: 10px; right: 10px;
+}
+/* Processing state: subtle overlay on the whole card (replaces the pill) */
+.opt .fb-card.is-proc .fb-thumb::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    repeating-linear-gradient(135deg,
+      rgba(198,154,58,0.06) 0 10px, rgba(198,154,58,0) 10px 20px);
+  pointer-events: none;
+}
+.opt .fb-card.is-proc .fb-type {
+  color: var(--warn); border-color: rgba(198,154,58,0.3);
+}
+
+.opt .fb-card {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(219, 229, 241, 0.95);
+  border-radius: 16px; overflow: hidden;
+  display: flex; flex-direction: column;
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+  box-shadow: 0 1px 2px rgba(67, 93, 136, 0.04), 0 8px 20px rgba(67, 93, 136, 0.05);
+}
+.opt .fb-card:hover { transform: translateY(-3px); box-shadow: 0 4px 8px rgba(67, 93, 136, 0.06), 0 20px 36px rgba(67, 93, 136, 0.09); }
+
+.opt .fb-thumb {
+  position: relative; height: 168px; overflow: hidden;
+  background: linear-gradient(180deg, #eef3fa, #e6eef8);
+}
+.opt .fb-thumb__meta {
+  position: absolute; top: 10px; left: 10px; display: inline-flex; gap: 6px;
+}
+.opt .fb-role {
+  padding: 3px 8px; font-size: 10.5px; font-weight: 500;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.9); color: var(--text-2);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(10px);
+}
+.opt .fb-role.rec { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+.opt .fb-status {
+  position: absolute; top: 10px; right: 10px;
+  padding: 3px 8px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 500;
+  display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(255,255,255,0.9); backdrop-filter: blur(10px);
+  border: 1px solid var(--border);
+}
+.opt .fb-status .dot { width: 5px; height: 5px; border-radius: 50%; }
+.opt .fb-status.ready { color: var(--success); }
+.opt .fb-status.ready .dot { background: var(--success); }
+.opt .fb-status.proc { color: var(--warn); }
+.opt .fb-status.proc .dot { background: var(--warn); }
+
+.opt .fb-body { padding: 12px 14px 12px; border-top: 1px solid var(--border); }
+.opt .fb-body h4 { font-weight: 500; font-size: 13.5px; letter-spacing: -0.005em; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.opt .fb-body .meta {
+  display: flex; gap: 6px; font-family: "Geist Mono", monospace;
+  font-size: 11px; color: var(--text-3);
+}
+.opt .fb-body .meta .sep { color: var(--text-4); }
+
+/* Upload CTA */
+.opt .upload-inline {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 18px; margin: 0 24px 16px;
+  background: rgba(255,255,255,0.7);
+  border: 1px dashed var(--border-strong);
+  border-radius: 14px;
+  cursor: default;
+}
+.opt .upload-inline:hover { border-color: var(--accent); background: var(--surface-2); }
+.opt .upload-inline__ic {
+  width: 38px; height: 38px; border-radius: 10px;
+  background: var(--accent-dim); color: var(--accent);
+  display: grid; place-items: center;
+}
+.opt .upload-inline__text h4 { font-weight: 500; font-size: 14px; }
+.opt .upload-inline__text p { font-family: "Geist Mono", monospace; font-size: 11.5px; color: var(--text-3); margin-top: 2px; }
+.opt .upload-inline__cta { margin-left: auto; }
+
+/* ——— Compact package strip (replaces pkg-hero in main scroll) ——— */
+.opt .pkg-strip {
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px 24px; border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,0.5);
+  flex-wrap: wrap;
+}
+.opt .pkg-strip__title {
+  display: flex; align-items: baseline; gap: 10px; min-width: 0;
+}
+.opt .pkg-strip__title h1 {
+  font-family: "DM Sans", sans-serif;
+  font-weight: 500; font-size: 20px; letter-spacing: -0.015em;
+  line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.opt .pkg-strip__title h1 em {
+  font-family: "Instrument Serif", serif; font-style: italic; color: var(--accent); font-weight: 400;
+}
+.opt .pkg-strip__crumb {
+  font-size: 11.5px; color: var(--text-3);
+  font-family: "Geist Mono", monospace; letter-spacing: 0.02em;
+}
+.opt .pkg-strip__meta {
+  display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  font-size: 12px; color: var(--text-2);
+}
+.opt .pkg-strip__meta .sep { color: var(--text-4); }
+.opt .pkg-strip__meta .mono { font-family: "Geist Mono", monospace; font-size: 11px; color: var(--text-3); }
+.opt .pkg-strip__spacer { flex: 1; }
+.opt .pkg-strip__actions { display: flex; align-items: center; gap: 6px; }
+
+.opt .info-toggle {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 11px; font-size: 12px; font-weight: 500;
+  background: rgba(255,255,255,0.9); border: 1px solid var(--border);
+  color: var(--text-2); border-radius: 8px; cursor: default;
+}
+.opt .info-toggle.on { background: var(--text); color: #fff; border-color: var(--text); }
+.opt .info-toggle:hover { border-color: var(--border-strong); color: var(--text); }
+.opt .info-toggle.on:hover { color: #fff; }
+
+/* ——— Content columns: files grid + optional info panel ——— */
+.opt .pkg-body {
+  display: grid; grid-template-columns: 1fr; transition: grid-template-columns 0.2s ease;
+}
+.opt .pkg-body.has-info { grid-template-columns: 1fr 360px; }
+.opt .pkg-main { min-width: 0; }
+
+/* ——— Info panel ——— */
+.opt .info {
+  border-left: 1px solid var(--border);
+  background: rgba(255,255,255,0.55);
+  display: flex; flex-direction: column;
+  position: sticky; top: 0; align-self: start;
+  max-height: calc(100vh - 0px); overflow: auto;
+}
+.opt .info__tabs {
+  display: flex; gap: 2px; padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; background: inherit; z-index: 2;
+  backdrop-filter: blur(14px);
+  align-items: center;
+}
+.opt .info__tab {
+  font: inherit; font-size: 12.5px; font-weight: 500;
+  padding: 6px 10px; border-radius: 6px;
+  background: transparent; border: none; color: var(--text-3); cursor: default;
+}
+.opt .info__tab.on { background: var(--bg-3); color: var(--text); }
+.opt .info__close {
+  margin-left: auto; width: 28px; height: 28px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid transparent; border-radius: 6px; color: var(--text-3);
+  background: transparent; cursor: default;
+}
+.opt .info__close:hover { background: var(--bg-3); color: var(--text); }
+
+.opt .info__section { padding: 18px 20px; border-bottom: 1px solid var(--border); }
+.opt .info__section:last-child { border-bottom: none; }
+.opt .info__kicker {
+  font-family: "Geist Mono", monospace;
+  font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--text-3); margin-bottom: 10px;
+}
+.opt .info__h {
+  font-family: "DM Sans", sans-serif;
+  font-weight: 500; font-size: 18px; letter-spacing: -0.012em; line-height: 1.15;
+  margin-bottom: 8px;
+}
+.opt .info__h em { font-family: "Instrument Serif", serif; font-style: italic; color: var(--accent); font-weight: 400; }
+.opt .info__meta-row {
+  display: grid; grid-template-columns: 92px 1fr; gap: 10px;
+  padding: 7px 0; font-size: 12.5px;
+  border-bottom: 1px solid rgba(219, 229, 241, 0.55);
+}
+.opt .info__meta-row:last-child { border-bottom: none; }
+.opt .info__meta-label { color: var(--text-3); font-family: "Geist Mono", monospace; font-size: 11px; }
+.opt .info__meta-val { color: var(--text); word-break: break-word; }
+.opt .info__meta-val.mono { font-family: "Geist Mono", monospace; font-size: 11.5px; }
+
+.opt .info__share {
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 10px 9px 12px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 9px; margin-top: 6px;
+}
+.opt .info__share .url {
+  font-family: "Geist Mono", monospace; font-size: 11.5px;
+  color: var(--text); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.opt .info__drop {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 20px 14px; text-align: center;
+  border: 1px dashed var(--border-strong); border-radius: 12px;
+  background: rgba(255,255,255,0.55);
+}
+.opt .info__drop:hover { border-color: var(--accent); background: var(--surface-2); }
+.opt .info__drop-ic {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: var(--accent-dim); color: var(--accent);
+  display: grid; place-items: center;
+}
+.opt .info__drop h4 { font-weight: 500; font-size: 13px; }
+.opt .info__drop p { font-family: "Geist Mono", monospace; font-size: 10.5px; color: var(--text-3); margin-top: 2px; }
+
+.opt .info__preview {
+  position: relative; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.opt .info__row-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+
+.opt .workspace-header__lead { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.opt .workspace-header__crumbs {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 13px; color: var(--text-2); min-width: 0; flex-shrink: 0;
+}
+.opt .workspace-header__crumbs .sep { color: var(--text-4); }
+.opt .workspace-header__crumbs b {
+  color: var(--text); font-weight: 500; font-size: 14px;
+  letter-spacing: -0.005em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 360px;
+}
+.opt .workspace-header__crumbs b em {
+  font-family: "Instrument Serif", serif; font-style: italic; color: var(--accent); font-weight: 400;
+}
+.opt .icon-action.is-on {
+  background: var(--text); color: #fff; border-color: var(--text);
+}
+.opt .icon-action.is-on:hover {
+  background: var(--accent); border-color: var(--accent); color: #fff;
+}
+
+/* File card gets a clickable cue when a panel is open or not */
+.opt .fb-card { cursor: default; }
+.opt .fb-card.is-selected { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* Files grid padding needs to adapt when info panel open */
+.opt .pkg-body.has-info .files-head { padding: 18px 20px 12px; }
+.opt .pkg-body.has-info .files-grid { padding: 0 20px 40px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.opt-c .pkg-body.has-info .files-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+
+/* Option A — Calibrate. The "minimum credible" refinement.
+   Same system; we just tighten the existing choices.
+   - Softer shadows, more consistent radii.
+   - Cleaner file cards: smaller previews, stronger names.
+   - Quieter hero gradient, confident but not loud.
+*/
+.opt-a .hero {
+  box-shadow: 0 1px 2px rgba(67,93,136,0.04), 0 20px 48px rgba(67,93,136,0.07);
+  background:
+    radial-gradient(700px 260px at 100% 0%, rgba(73, 119, 244, 0.07), transparent 58%),
+    #fff;
+}
+.opt-a .hero h1 { font-size: 42px; }
+.opt-a .stat { border-radius: 10px; }
+.opt-a .fb-card { border-radius: 14px; }
+.opt-a .fb-thumb { height: 156px; }
+.opt-a .panel { border-radius: 12px; }
+.opt-a .pkg-hero h1 { font-size: 30px; }
+
+/* Tighter row rhythm */
+.opt-a .row { padding: 11px 6px; }
+.opt-a .row__title { font-weight: 500; }
+
+/* Option B — Serif lede. Same system, same palette — Instrument Serif does more work.
+   - H1s lean on serif italic rather than DM Sans.
+   - Stat numbers get a subtle tabular/serif split to feel editorial.
+   - Slightly more generous hero padding.
+*/
+.opt-b .hero {
+  padding: 40px 40px 36px;
+  background:
+    radial-gradient(800px 300px at 100% 0%, rgba(73, 119, 244, 0.1), transparent 58%),
+    linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.96)),
+    var(--surface);
+}
+.opt-b .hero h1 {
+  font-family: "Instrument Serif", serif;
+  font-style: normal; font-weight: 400;
+  font-size: 58px; line-height: 1; letter-spacing: -0.02em;
+  max-width: 14ch;
+}
+.opt-b .hero h1 em {
+  font-family: "Instrument Serif", serif;
+  font-style: italic; color: var(--accent);
+}
+.opt-b .hero p { font-size: 16px; max-width: 50ch; }
+
+.opt-b .stat__val {
+  font-family: "Instrument Serif", serif; font-weight: 400; font-size: 34px;
+  letter-spacing: -0.01em; line-height: 1;
+}
+.opt-b .stat__label { font-size: 10.5px; letter-spacing: 0.16em; }
+
+.opt-b .pkg-hero h1 {
+  font-family: "Instrument Serif", serif; font-weight: 400;
+  font-size: 42px; letter-spacing: -0.015em; line-height: 1.05;
+}
+.opt-b .pkg-hero h1 em { color: var(--accent); }
+
+.opt-b .panel__head h3 {
+  font-family: "Instrument Serif", serif; font-weight: 400; font-size: 20px; letter-spacing: -0.01em;
+}
+.opt-b .files-head h2 {
+  font-family: "Instrument Serif", serif; font-weight: 400; font-size: 24px; letter-spacing: -0.01em;
+}
+
+/* Option C — Structured. Same palette; keyline-led layout.
+   - Swap shadowed cards for 1px border + subtle hairlines.
+   - Geist Mono labels for stat headers & metadata.
+   - Denser file grid (5-up), smaller thumbnails, more information density.
+   - Status chips become square-ish tags.
+*/
+.opt-c .hero {
+  box-shadow: none;
+  border-color: var(--border-strong);
+  border-radius: 14px;
+  background:
+    linear-gradient(180deg, rgba(73, 119, 244, 0.03), transparent 40%),
+    var(--surface);
+}
+.opt-c .hero h1 { font-size: 40px; }
+
+.opt-c .stat {
+  box-shadow: none;
+  border-radius: 10px;
+  border-color: var(--border-strong);
+}
+.opt-c .stat__label {
+  font-family: "Geist Mono", ui-monospace, monospace;
+  font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--text-3); font-weight: 400;
+}
+.opt-c .stat__val { font-variant-numeric: tabular-nums; }
+
+.opt-c .panel {
+  box-shadow: none;
+  border-radius: 12px;
+  border-color: var(--border-strong);
+}
+
+.opt-c .chip {
+  border-radius: 4px; padding: 2px 7px;
+  font-family: "Geist Mono", monospace; font-size: 10.5px;
+  text-transform: uppercase; letter-spacing: 0.06em;
+}
+
+.opt-c .files-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+.opt-c .fb-card {
+  box-shadow: none;
+  border-radius: 10px;
+  border-color: var(--border-strong);
+}
+.opt-c .fb-card:hover {
+  transform: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+.opt-c .fb-thumb { height: 130px; }
+.opt-c .fb-role, .opt-c .fb-status {
+  border-radius: 4px;
+  font-family: "Geist Mono", monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.opt-c .fb-body h4 { font-size: 13px; }
+.opt-c .fb-body .meta { font-size: 10.5px; }
+
+/* Sidebar gets keyline-led look */
+.opt-c .side__ws { border-radius: 8px; box-shadow: none; border-color: var(--border-strong); }
+.opt-c .side__item.is-current { box-shadow: none; border: 1px solid var(--border-strong); }
+
+/* Workspace header and pkg-hero */
+.opt-c .pkg-hero {
+  border-bottom: 1px solid var(--border-strong);
+}
+.opt-c .pkg-hero h1 { font-size: 30px; }
+.opt-c .pkg-hero__share { box-shadow: none; border-color: var(--border-strong); }
+.opt-c .pkg-hero__share .label {
+  font-family: "Geist Mono", monospace; font-size: 9.5px;
+}
+
+.opt-c .upload-inline { border-radius: 10px; }
+.opt-c .row__meta { font-family: "Geist Mono", monospace; font-size: 11.5px; }
+
+/* Option D — Warm signal. Same system; the existing gold (--gold) does real work.
+   - Background shifts to a warmer paper-white.
+   - Gold is the secondary voice for "idle/queued" and for the recipient chip.
+   - Logo gradient and hero kicker pick up warmth; blue remains primary CTA.
+*/
+.opt-d {
+  --bg: #f3efe6;
+  --bg-2: #faf6ec;
+  --bg-3: #ece5d5;
+  --surface: #ffffff;
+  --surface-2: #faf6ed;
+  --border: #e5ddcc;
+  --border-strong: #cfc3a9;
+  --text: #221f18;
+  --text-2: #665e4d;
+  --text-3: #968b74;
+  --text-4: #bbb19a;
+  --accent: #4977f4;
+  --accent-2: #3c69dd;
+  --accent-dim: rgba(73, 119, 244, 0.1);
+  --gold: #c69a3a;
+  --gold-dim: rgba(198, 154, 58, 0.14);
+}
+.opt-d { background: var(--bg);
+  background-image:
+    radial-gradient(900px 520px at 18% -10%, rgba(198, 154, 58, 0.1), transparent 60%),
+    radial-gradient(900px 520px at 100% 110%, rgba(73, 119, 244, 0.05), transparent 60%);
+}
+
+.opt-d .side__logo {
+  background: linear-gradient(135deg, var(--gold) 0%, #a47a26 60%, var(--accent) 140%);
+}
+.opt-d .ws-sq {
+  background: linear-gradient(135deg, var(--gold), #a47a26);
+}
+
+.opt-d .hero {
+  background:
+    radial-gradient(700px 260px at 100% 0%, rgba(198, 154, 58, 0.18), transparent 58%),
+    linear-gradient(180deg, rgba(255,255,255,0.88), rgba(255,253,248,0.98)),
+    var(--surface);
+}
+.opt-d .hero__kicker {
+  background: var(--gold-dim); color: #8a6718;
+}
+.opt-d .hero__kicker .dot { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+
+.opt-d .hero h1 em, .opt-d .pkg-hero h1 em, .opt-d .serif { color: #a47a26; }
+
+.opt-d .chip--accent { background: var(--gold-dim); color: #8a6718; }
+
+.opt-d .fb-role.rec {
+  background: var(--gold); border-color: #a47a26; color: #2b1f04;
+}
+
+.opt-d .fb-thumb { background: linear-gradient(180deg, #f4ecd9, #ece2c7); }
+
+.opt-d .stat__val { color: var(--text); }
+
+.opt-d .side__avatar {
+  background: linear-gradient(135deg, var(--gold), #a47a26);
+}
+
+/* Search bar and cards get a touch warmer */
+.opt-d .search { background: rgba(255,253,247,0.95); }
+.opt-d .panel, .opt-d .stat, .opt-d .fb-card, .opt-d .pkg-hero__share {
+  background: rgba(255,253,247,0.94);
+}
+
+</style>
+    <script type="text/babel">
+
+function BrandMark({ size = 28, className = "", tone = "warm" }) {
+  // Glyph-only mark: italic serif J whose tail extends into a small arrowhead.
+  // Renders as ink color — no tile. Pairs with Instrument Serif wordmark.
+  const id = React.useId();
+  return (
+    <span className={`brand-mark ${className}`} style={{ width: size, height: size, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+      <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true" style={{ overflow: "visible" }}>
+        <defs>
+          <linearGradient id={`bm-${id}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#c69a3a" />
+            <stop offset="70%" stopColor="#a47a26" />
+            <stop offset="100%" stopColor="#4977f4" />
+          </linearGradient>
+        </defs>
+        {/* Italic J: top serif bar, stem slanted right-to-left as it descends, hook curling left */}
+        <path
+          d="M19.5 4.5 H27 M23.2 4.5 L17.4 20.5 a4.8 4.8 0 0 1 -8.2 1.3"
+          fill="none"
+          stroke={`url(#bm-${id})`}
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        {/* Arrowhead continuing the hook's motion */}
+        <path
+          d="M12.2 19.8 L9.3 22.2 L12.5 24.0"
+          fill="none"
+          stroke={`url(#bm-${id})`}
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </span>
+  );
+}
+
+// Mock data + shared helpers. Uses the existing system's tokens.
+
+const MOCK_PACKAGES = [
+  { id: "pkg_3f8a", title: "Q2 campaign review", status: "open", files: 14, bytes: 842 * 1024 * 1024, createdAt: "Apr 16", recipient: "holly@fieldnotes.studio", activity: "Holly uploaded 4 files", when: "8m ago", tone: "live" },
+  { id: "pkg_21c7", title: "Branded masters — Kelvin", status: "open", files: 31, bytes: 2.3 * 1024 * 1024 * 1024, createdAt: "Apr 14", recipient: "kelvin.park@outside.studio", activity: "3 previews queued", when: "22m ago", tone: "processing" },
+  { id: "pkg_9a04", title: "Legal redline 04 — counsel", status: "open", files: 3, bytes: 18.4 * 1024 * 1024, createdAt: "Apr 12", recipient: "counsel@mercer-doyle.law", activity: "Downloaded by counsel", when: "3h ago", tone: "live" },
+  { id: "pkg_b170", title: "Podcast S2E07 raw tape", status: "open", files: 9, bytes: 4.1 * 1024 * 1024 * 1024, createdAt: "Apr 09", recipient: "post@stillroom.fm", activity: "You shared the link", when: "yesterday", tone: "idle" },
+  { id: "pkg_ed32", title: "Investor deck v8 final", status: "closed", files: 4, bytes: 62 * 1024 * 1024, createdAt: "Apr 02", recipient: "s.mira@northfield.vc", activity: "Package closed", when: "Apr 07", tone: "closed" },
+  { id: "pkg_4b09", title: "Wedding RAW handoff — Nava", status: "expired", files: 221, bytes: 38.7 * 1024 * 1024 * 1024, createdAt: "Mar 24", recipient: "nava@helios.photo", activity: "Expired", when: "12d ago", tone: "expired" },
+];
+
+const MOCK_FILES = [
+  { id: "f1", name: "cover-hero.R01.tif", kind: "image", size: 84.2 * 1024 * 1024, status: "ready", role: "you", added: "just now", ext: "TIF", meta: "5400 × 3600" },
+  { id: "f2", name: "spring-24.final.psd", kind: "image", size: 412 * 1024 * 1024, status: "processing", role: "you", added: "2m ago", ext: "PSD", meta: "building preview" },
+  { id: "f3", name: "campaign-brief.v4.pdf", kind: "doc", size: 2.1 * 1024 * 1024, status: "ready", role: "them", added: "18m ago", ext: "PDF", meta: "24 pages" },
+  { id: "f4", name: "outdoor-plate-03.raw", kind: "image", size: 128 * 1024 * 1024, status: "ready", role: "them", added: "24m ago", ext: "RAW", meta: "7952 × 5304" },
+  { id: "f5", name: "voiceover_mix_v2.wav", kind: "audio", size: 38 * 1024 * 1024, status: "ready", role: "you", added: "1h ago", ext: "WAV", meta: "04:12" },
+  { id: "f6", name: "motion_boards.zip", kind: "archive", size: 624 * 1024 * 1024, status: "ready", role: "you", added: "3h ago", ext: "ZIP", meta: "48 items" },
+  { id: "f7", name: "feedback-round-02.docx", kind: "doc", size: 112 * 1024, status: "ready", role: "them", added: "yesterday", ext: "DOCX", meta: "6 pages" },
+  { id: "f8", name: "logo-mark-final.svg", kind: "image", size: 24 * 1024, status: "ready", role: "you", added: "yesterday", ext: "SVG", meta: "vector" },
+];
+
+function formatBytes(value) {
+  if (value < 1024) return `${value} B`;
+  if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`;
+  if (value < 1024 * 1024 * 1024) return `${(value / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(value / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+// Striped placeholder for file previews — matches the existing preview-fallback vibe.
+function Placeholder({ label = "image", ext = "", tone = "cool" }) {
+  const palettes = {
+    cool: { a: "#dde6f2", b: "#ccd8e9", stripe: "rgba(15,21,32,0.04)", fg: "rgba(24,37,58,0.42)" },
+    warm: { a: "#efe8dc", b: "#e4d8c4", stripe: "rgba(60,40,20,0.05)", fg: "rgba(80,55,30,0.48)" },
+    neutral: { a: "#e8ebf0", b: "#dde1e8", stripe: "rgba(15,21,32,0.04)", fg: "rgba(24,37,58,0.42)" },
+  };
+  const p = palettes[tone] || palettes.cool;
+  return (
+    <div style={{
+      position: "absolute", inset: 0,
+      background: `repeating-linear-gradient(135deg, ${p.a} 0 14px, ${p.b} 14px 15px, ${p.a} 15px 16px)`,
+      display: "grid", placeItems: "center",
+      fontFamily: '"Geist Mono", "JetBrains Mono", ui-monospace, monospace',
+      fontSize: 10, letterSpacing: "0.14em",
+      color: p.fg, textTransform: "uppercase",
+    }}>
+      <div style={{ textAlign: "center", lineHeight: 1.6 }}>
+        <div style={{ fontSize: 9, opacity: 0.65 }}>preview</div>
+        <div style={{ marginTop: 2 }}>{label}{ext ? ` · ${ext}` : ""}</div>
+      </div>
+    </div>
+  );
+}
+
+// Icon set — stroke-based to match the existing lucide-react usage.
+function Icon({ name, size = 16, strokeWidth = 1.9 }) {
+  const P = {
+    search: <><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></>,
+    plus: <><path d="M12 5v14M5 12h14"/></>,
+    upload: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></>,
+    download: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></>,
+    copy: <><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></>,
+    rotate: <><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v5h-5"/></>,
+    lock: <><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></>,
+    trash: <><path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></>,
+    chevron: <><path d="m6 9 6 6 6-6"/></>,
+    chevronRight: <><path d="m9 6 6 6-6 6"/></>,
+    home: <><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-5H10v5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/></>,
+    folder: <><path d="M4 4h5l2 3h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></>,
+    archive: <><rect x="3" y="3" width="18" height="5"/><path d="M5 8v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><path d="M10 12h4"/></>,
+    clock: <><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></>,
+    link: <><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></>,
+    more: <><circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="19" cy="12" r="1.2" fill="currentColor"/></>,
+    inbox: <><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></>,
+    sparkle: <><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></>,
+
+    file: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></>,
+    image: <><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></>,
+    video: <><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4z"/></>,
+    audio: <><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></>,
+    doc: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h6"/></>,
+    zip: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M10 11v1M10 13v1M10 15v1M10 17v1"/></>,
+  };
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+      {P[name]}
+    </svg>
+  );
+}
+
+Object.assign(window, { MOCK_PACKAGES, MOCK_FILES, formatBytes, Placeholder, Icon });
+
+</script>
+<script type="text/babel">
+
+function BrandMark({ size = 28, className = "", tone = "warm" }) {
+  // Glyph-only mark: italic serif J whose tail extends into a small arrowhead.
+  // Renders as ink color — no tile. Pairs with Instrument Serif wordmark.
+  const id = React.useId();
+  return (
+    <span className={`brand-mark ${className}`} style={{ width: size, height: size, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+      <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true" style={{ overflow: "visible" }}>
+        <defs>
+          <linearGradient id={`bm-${id}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#c69a3a" />
+            <stop offset="70%" stopColor="#a47a26" />
+            <stop offset="100%" stopColor="#4977f4" />
+          </linearGradient>
+        </defs>
+        {/* Italic J: top serif bar, stem slanted right-to-left as it descends, hook curling left */}
+        <path
+          d="M19.5 4.5 H27 M23.2 4.5 L17.4 20.5 a4.8 4.8 0 0 1 -8.2 1.3"
+          fill="none"
+          stroke={`url(#bm-${id})`}
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        {/* Arrowhead continuing the hook's motion */}
+        <path
+          d="M12.2 19.8 L9.3 22.2 L12.5 24.0"
+          fill="none"
+          stroke={`url(#bm-${id})`}
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </span>
+  );
+}
+
+// Shared structural components. Each option wraps these and layers its CSS overrides.
+
+function Sidebar({ current = "home", sessionEmail = "jane@jtransfer.app", extraLabel }) {
+  return (
+    <aside className="side">
+      <div className="side__brand">
+        <BrandMark size={30} />
+        <div className="side__name">
+          JTransfer
+        </div>
+      </div>
+
+      <div className="side__ws">
+        <div className="side__ws-left">
+          <div className="ws-sq">O</div>
+          <div className="side__ws-name">Owner workspace</div>
+        </div>
+        <span className="side__ws-ch"><Icon name="chevron" size={14} /></span>
+      </div>
+
+      <div className="side__group">
+        <div className="side__label">Workspace</div>
+        <a className={`side__item ${current === "home" ? "is-current" : ""}`}>
+          <Icon name="home" size={15} /> Home
+        </a>
+        <a className={`side__item ${current === "package" ? "is-current" : ""}`}>
+          <Icon name="folder" size={15} /> Packages
+          <span style={{ marginLeft: "auto", fontFamily: '"Geist Mono", monospace', fontSize: 11, color: "var(--text-3)" }}>6</span>
+        </a>
+        <a className="side__item">
+          <Icon name="inbox" size={15} /> Inbox
+        </a>
+        <a className="side__item">
+          <Icon name="clock" size={15} /> Activity
+        </a>
+      </div>
+
+      <div className="side__group">
+        <div className="side__label">Recent</div>
+        {MOCK_PACKAGES.slice(0, 3).map((p) => (
+          <a key={p.id} className="side__item" style={{ fontWeight: 400 }}>
+            <span style={{
+              width: 7, height: 7, borderRadius: "50%",
+              background: p.tone === "live" ? "var(--success)" : p.tone === "processing" ? "var(--warn)" : "var(--text-4)"
+            }} />
+            <span style={{
+              overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+              fontSize: 12.5,
+            }}>{p.title}</span>
+          </a>
+        ))}
+      </div>
+
+      <div className="side__bottom">
+        <div className="side__user">
+          <div className="side__avatar">JM</div>
+          <div className="side__user-meta">
+            Jane Mercer
+            <small>{sessionEmail}</small>
+          </div>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+function Topbar({ crumbs = [{ label: "Home" }] }) {
+  return (
+    <div className="topbar">
+      <div className="crumbs">
+        {crumbs.map((c, i) => (
+          <React.Fragment key={i}>
+            {i > 0 ? <span className="sep">/</span> : null}
+            {c.bold ? <b>{c.label}</b> : <span>{c.label}</span>}
+          </React.Fragment>
+        ))}
+      </div>
+      <div className="topbar__actions">
+        <div className="search">
+          <Icon name="search" size={15} />
+          <input placeholder="Search packages, files, recipients…" />
+          <span className="kbd">⌘K</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Dashboard({ variant = "a" }) {
+  const total = MOCK_PACKAGES.reduce((s, p) => s + p.bytes, 0);
+  const openPkgs = MOCK_PACKAGES.filter((p) => p.status === "open");
+  const processing = openPkgs.filter((p) => p.tone === "processing").length;
+
+  return (
+    <div className="page">
+      <section className="hero">
+        <div>
+          <div className="hero__kicker">
+            <span className="dot" /> Workspace overview
+          </div>
+          <h1>
+            One workspace for <em>every handoff.</em>
+          </h1>
+          <p>
+            Create a package, upload files, share the link. Both sides track the same history.
+          </p>
+          <div className="cta-row">
+            <button className="btn btn--primary"><Icon name="plus" size={14} /> Create package</button>
+          </div>
+        </div>
+        <div className="hero__stat">
+          <div className="stat">
+            <div className="stat__label">Packages</div>
+            <div className="stat__val">{MOCK_PACKAGES.length}</div>
+            <div className="stat__change">{openPkgs.length} open · {processing} processing</div>
+          </div>
+          <div className="stat">
+            <div className="stat__label">Storage</div>
+            <div className="stat__val">{formatBytes(total)}</div>
+            <div className="stat__change">across {MOCK_PACKAGES.length} packages</div>
+          </div>
+          <div className="stat">
+            <div className="stat__label">Transferred 7d</div>
+            <div className="stat__val">12.4<span style={{ fontSize: 18, color: "var(--text-3)" }}> GB</span></div>
+            <div className="stat__change">+3 recipients active</div>
+          </div>
+          <div className="stat">
+            <div className="stat__label">Latest</div>
+            <div className="stat__val" style={{ fontSize: 18 }}>Q2 campaign review</div>
+            <div className="stat__change">Apr 16 · 14 files</div>
+          </div>
+        </div>
+      </section>
+
+      <section className="panel" style={{ marginBottom: 20 }}>
+        <div className="panel__head">
+          <h3>Active packages <span className="count" style={{ marginLeft: 8, fontFamily: '"Geist Mono", monospace', fontSize: 12, color: "var(--text-3)", fontWeight: 400 }}>{openPkgs.length}</span></h3>
+          <div style={{ display: "flex", gap: 8 }}>
+            <div className="tabs">
+              <button className="on">Open <span className="n">{openPkgs.length}</span></button>
+              <button>Closed <span className="n">1</span></button>
+              <button>Expired <span className="n">1</span></button>
+            </div>
+          </div>
+        </div>
+        {openPkgs.map((p) => (
+          <div className="row" key={p.id}>
+            <span className={`row__dot ${p.tone === "processing" ? "w" : p.tone === "idle" ? "c" : ""}`} />
+            <div>
+              <div className="row__title">{p.title}</div>
+              <div className="row__meta">
+                <span className="chip chip--neutral" style={{ marginRight: 8 }}>
+                  <span style={{ fontFamily: '"Geist Mono", monospace' }}>{p.id}</span>
+                </span>
+                → {p.recipient} · {p.activity}
+              </div>
+            </div>
+            <div style={{ textAlign: "right", fontFamily: '"Geist Mono", monospace', fontSize: 12, color: "var(--text-2)" }}>
+              {p.files} files<br />
+              <span style={{ color: "var(--text-3)", fontSize: 11 }}>{formatBytes(p.bytes)}</span>
+            </div>
+            <div className="row__time">{p.when}</div>
+          </div>
+        ))}
+      </section>
+
+      <section style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: 20 }}>
+        <div className="panel">
+          <div className="panel__head">
+            <h3>Recent activity</h3>
+            <span className="sub">live</span>
+          </div>
+          {[
+            { tone: "ok", text: <><b>Holly Barlow</b> uploaded <b>4 files</b> to Q2 campaign review</>, when: "8m ago" },
+            { tone: "ok", text: <>Preview ready for <b>cover-hero.R01.tif</b></>, when: "12m ago" },
+            { tone: "w", text: <>3 previews queued on Branded masters — Kelvin</>, when: "22m ago" },
+            { tone: "ok", text: <><b>counsel@mercer-doyle.law</b> downloaded Legal redline 04</>, when: "3h ago" },
+            { tone: "c", text: <>Link rotated on Podcast S2E07 raw tape</>, when: "yesterday" },
+          ].map((a, i) => (
+            <div className="row" key={i}>
+              <span className={`row__dot ${a.tone === "w" ? "w" : a.tone === "c" ? "c" : ""}`} />
+              <div className="row__title" style={{ fontWeight: 400, color: "var(--text-2)" }}>{a.text}</div>
+              <div />
+              <div className="row__time">{a.when}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="panel">
+          <div className="panel__head">
+            <h3>Closed & expired</h3>
+            <a className="btn btn--ghost" style={{ padding: "4px 8px", fontSize: 12 }}>View all</a>
+          </div>
+          {MOCK_PACKAGES.filter((p) => p.status !== "open").map((p) => (
+            <div className="row" key={p.id}>
+              <span className={`row__dot ${p.tone === "expired" ? "x" : "c"}`} />
+              <div>
+                <div className="row__title">{p.title}</div>
+                <div className="row__meta">{p.recipient}</div>
+              </div>
+              <span className={`chip ${p.tone === "expired" ? "chip--crit" : "chip--neutral"}`}>
+                {p.status}
+              </span>
+              <div className="row__time">{p.when}</div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function fileIcon(ext) {
+  const e = (ext || "").toLowerCase();
+  if (["jpg","jpeg","png","gif","webp","tif","tiff","heic"].includes(e)) return "image";
+  if (["mp4","mov","avi","mkv","webm","prores"].includes(e)) return "video";
+  if (["mp3","wav","flac","aiff","m4a","ogg"].includes(e)) return "audio";
+  if (["pdf","doc","docx","txt","md","rtf"].includes(e)) return "doc";
+  if (["zip","rar","7z","tar","gz"].includes(e)) return "zip";
+  return "file";
+}
+
+function Workspace({ variant = "a" }) {
+  const [infoOpen, setInfoOpen] = React.useState(true);
+  const [selectedFile, setSelectedFile] = React.useState(null);
+  const [infoTab, setInfoTab] = React.useState("package"); // package | file
+
+  const selectFile = (f) => {
+    setSelectedFile(f);
+    setInfoTab("file");
+    setInfoOpen(true);
+  };
+
+  const showingFile = infoTab === "file" && selectedFile;
+
+  return (
+    <div className="page page--package">
+      <div className="workspace-header">
+        <div className="workspace-header__lead">
+          <div className="workspace-header__crumbs">
+            <a>Packages</a>
+            <span className="sep">/</span>
+            <b>Q2 <em>campaign</em> review</b>
+            <span className="chip chip--ok"><span className="dot" /> Open</span>
+          </div>
+        </div>
+        <div className="workspace-header__actions">
+          <span className="icon-action" title="Upload"><Icon name="upload" size={16} /></span>
+          <span className="icon-action" title="Copy link"><Icon name="copy" size={16} /></span>
+          <span className="icon-action" title="Rotate"><Icon name="rotate" size={16} /></span>
+          <span className="icon-action" title="Download zip"><Icon name="download" size={16} /></span>
+          <span className="icon-action is-danger" title="Close"><Icon name="lock" size={16} /></span>
+          <div style={{ width: 1, height: 24, background: "var(--border)", margin: "0 4px" }} />
+          <span
+            className={`icon-action ${infoOpen ? "is-on" : ""}`}
+            title={infoOpen ? "Hide info" : "Show info"}
+            onClick={() => setInfoOpen(!infoOpen)}
+          >
+            <Icon name="sparkle" size={16} />
+          </span>
+          <div style={{ width: 1, height: 24, background: "var(--border)", margin: "0 4px" }} />
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <div style={{
+              width: 30, height: 30, borderRadius: "50%",
+              background: "linear-gradient(135deg, var(--accent), #7ca3ff)",
+              color: "#fff", display: "grid", placeItems: "center",
+              fontSize: 11, fontWeight: 700
+            }}>JM</div>
+            <span style={{ fontSize: 12.5, fontWeight: 600 }}>jane@jtransfer</span>
+            <Icon name="chevron" size={14} />
+          </div>
+        </div>
+      </div>
+
+
+      <div className={`pkg-body ${infoOpen ? "has-info" : ""}`}>
+        <div className="pkg-main">
+          <div className="folder-bar">
+            <nav className="folder-bar__path" aria-label="Folder">
+              <span className="folder-bar__crumb">
+                <Icon name="folder" size={14} />
+                <span>All files</span>
+              </span>
+              <span className="folder-bar__sep">/</span>
+              <span className="folder-bar__crumb">
+                <span>campaign-assets</span>
+              </span>
+              <span className="folder-bar__sep">/</span>
+              <span className="folder-bar__crumb is-current">
+                <span>cut-02</span>
+              </span>
+            </nav>
+            <div className="folder-bar__search">
+              <Icon name="search" size={14} />
+              <input placeholder="Search in cut-02…" />
+              <span className="kbd">⌘F</span>
+            </div>
+          </div>
+          <div className="files-grid">
+            {MOCK_FILES.map((f) => (
+              <article
+                key={f.id}
+                className={`fb-card ${selectedFile?.id === f.id ? "is-selected" : ""} ${f.status === "ready" ? "is-ready" : "is-proc"}`}
+                onClick={() => selectFile(f)}
+              >
+                <div className="fb-thumb">
+                  <Placeholder label={f.ext} ext={f.meta.includes("×") ? f.meta : ""} tone={variant === "d" ? "warm" : "cool"} />
+                  <span className="fb-type" title={f.ext}>
+                    <Icon name={fileIcon(f.ext)} size={13} />
+                    <span>{f.ext}</span>
+                  </span>
+                  <span className={`fb-role ${f.role === "them" ? "rec" : ""}`}>{f.role === "you" ? "You" : "Them"}</span>
+                </div>
+                <div className="fb-body">
+                  <h4>{f.name}</h4>
+                  <div className="meta">
+                    <span>{f.ext}</span>
+                    <span className="sep">·</span>
+                    <span>{formatBytes(f.size)}</span>
+                    <span className="sep">·</span>
+                    <span>{f.added}</span>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+
+        {infoOpen && (
+          <aside className="info">
+            <div className="info__tabs">
+              <button
+                className={`info__tab ${infoTab === "package" ? "on" : ""}`}
+                onClick={() => setInfoTab("package")}
+              >
+                Package
+              </button>
+              <button
+                className={`info__tab ${infoTab === "file" ? "on" : ""}`}
+                onClick={() => setInfoTab("file")}
+                disabled={!selectedFile}
+                style={!selectedFile ? { opacity: 0.4 } : {}}
+              >
+                File {selectedFile ? "details" : ""}
+              </button>
+              <button className="info__close" onClick={() => setInfoOpen(false)} title="Hide panel">
+                <Icon name="chevronRight" size={14} />
+              </button>
+            </div>
+
+            {infoTab === "package" && (
+              <>
+                <div className="info__section">
+                  <div className="info__kicker">Q2 · 2026 · pkg_3f8a</div>
+                  <div className="info__h">Q2 <em>campaign</em> review</div>
+                  <div className="pkg-strip__meta" style={{ marginTop: 6 }}>
+                    <span className="chip chip--ok"><span className="dot" /> Open</span>
+                    <span className="mono">expires in 9 days</span>
+                  </div>
+                </div>
+
+                <div className="info__section">
+                  <div className="info__kicker">Recipient link</div>
+                  <div className="info__share">
+                    <span className="url">jtransfer.app/u/k9P4-tQ8w-m2Xh</span>
+                    <span className="icon-action" title="Copy"><Icon name="copy" size={14} /></span>
+                    <span className="icon-action" title="Rotate"><Icon name="rotate" size={14} /></span>
+                  </div>
+                </div>
+
+                <div className="info__section">
+                  <div className="info__kicker">Details</div>
+                  <div className="info__meta-row">
+                    <div className="info__meta-label">recipient</div>
+                    <div className="info__meta-val">holly@fieldnotes.studio</div>
+                  </div>
+                  <div className="info__meta-row">
+                    <div className="info__meta-label">created</div>
+                    <div className="info__meta-val">Apr 16 · 2:04 PM</div>
+                  </div>
+                  <div className="info__meta-row">
+                    <div className="info__meta-label">expires</div>
+                    <div className="info__meta-val">Apr 29 · 11:59 PM</div>
+                  </div>
+                  <div className="info__meta-row">
+                    <div className="info__meta-label">files</div>
+                    <div className="info__meta-val mono">14 items · 842.0 MB</div>
+                  </div>
+                  <div className="info__meta-row">
+                    <div className="info__meta-label">owner</div>
+                    <div className="info__meta-val">Jane Mercer</div>
+                  </div>
+                </div>
+
+                <div className="info__section">
+                  <div className="info__kicker">Add more</div>
+                  <div className="info__drop">
+                    <div className="info__drop-ic"><Icon name="upload" size={16} /></div>
+                    <div>
+                      <h4>Drop files to upload</h4>
+                      <p>max 25 MB single · multipart above</p>
+                    </div>
+                    <button className="btn btn--primary" style={{ marginTop: 4 }}>Select files</button>
+                  </div>
+                </div>
+
+                <div className="info__section">
+                  <div className="info__kicker">Activity</div>
+                  {[
+                    { t: "Holly uploaded 4 files", when: "8m ago", dot: "ok" },
+                    { t: "Preview ready · cover-hero.R01", when: "12m ago", dot: "ok" },
+                    { t: "3 previews queued", when: "22m ago", dot: "w" },
+                    { t: "Link rotated", when: "yesterday", dot: "c" },
+                  ].map((a, i) => (
+                    <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 0", fontSize: 12.5 }}>
+                      <span className={`row__dot ${a.dot === "w" ? "w" : a.dot === "c" ? "c" : ""}`} />
+                      <span style={{ color: "var(--text-2)", flex: 1 }}>{a.t}</span>
+                      <span style={{ fontFamily: '"Geist Mono", monospace', fontSize: 11, color: "var(--text-3)" }}>{a.when}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="info__section" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  <button className="btn"><Icon name="download" size={13} /> Download all</button>
+                  <button className="btn"><Icon name="rotate" size={13} /> Rotate link</button>
+                  <button className="btn btn--danger"><Icon name="lock" size={13} /> Close package</button>
+                </div>
+              </>
+            )}
+
+            {showingFile && (
+              <>
+                <div className="info__section" style={{ paddingBottom: 12 }}>
+                  <div className="info__preview">
+                    <Placeholder label={selectedFile.ext} ext={selectedFile.meta.includes("×") ? selectedFile.meta : ""} tone={variant === "d" ? "warm" : "cool"} />
+                  </div>
+                </div>
+
+                <div className="info__section" style={{ paddingTop: 4 }}>
+                  <div className="info__kicker">{selectedFile.ext} · from {selectedFile.role === "you" ? "you" : "them"}</div>
+                  <div style={{ fontWeight: 500, fontSize: 15, letterSpacing: "-0.01em", wordBreak: "break-all", marginBottom: 8 }}>
+                    {selectedFile.name}
+                  </div>
+                  <div className="info__row-actions">
+                    <button className="btn btn--primary"><Icon name="download" size={13} /> Download</button>
+                    <button className="btn"><Icon name="copy" size={13} /> Copy link</button>
+                    <button className="btn btn--ghost"><Icon name="more" size={14} /></button>
+                  </div>
+                </div>
+
+                <div className="info__section">
+                  <div className="info__kicker">Properties</div>
+                  <div className="info__meta-row">
+                    <div className="info__meta-label">size</div>
+                    <div className="info__meta-val mono">{formatBytes(selectedFile.size)}</div>
+                  </div>
+                  <div className="info__meta-row">
+                    <div className="info__meta-label">kind</div>
+                    <div className="info__meta-val">{selectedFile.kind}</div>
+                  </div>
+                  <div className="info__meta-row">
+                    <div className="info__meta-label">detail</div>
+                    <div className="info__meta-val mono">{selectedFile.meta}</div>
+                  </div>
+                  <div className="info__meta-row">
+                    <div className="info__meta-label">status</div>
+                    <div className="info__meta-val">
+                      <span className={`chip ${selectedFile.status === "ready" ? "chip--ok" : "chip--hold"}`}>
+                        <span className="dot" /> {selectedFile.status}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="info__meta-row">
+                    <div className="info__meta-label">added</div>
+                    <div className="info__meta-val">{selectedFile.added}</div>
+                  </div>
+                  <div className="info__meta-row">
+                    <div className="info__meta-label">uploader</div>
+                    <div className="info__meta-val">
+                      {selectedFile.role === "you" ? "Jane Mercer (you)" : "Holly Barlow"}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="info__section">
+                  <div className="info__kicker">Activity</div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 0", fontSize: 12.5 }}>
+                    <span className="row__dot" />
+                    <span style={{ color: "var(--text-2)", flex: 1 }}>Uploaded by {selectedFile.role === "you" ? "you" : "Holly"}</span>
+                    <span style={{ fontFamily: '"Geist Mono", monospace', fontSize: 11, color: "var(--text-3)" }}>{selectedFile.added}</span>
+                  </div>
+                  {selectedFile.status === "ready" ? (
+                    <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 0", fontSize: 12.5 }}>
+                      <span className="row__dot" />
+                      <span style={{ color: "var(--text-2)", flex: 1 }}>Preview generated</span>
+                      <span style={{ fontFamily: '"Geist Mono", monospace', fontSize: 11, color: "var(--text-3)" }}>{selectedFile.added}</span>
+                    </div>
+                  ) : (
+                    <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 0", fontSize: 12.5 }}>
+                      <span className="row__dot w" />
+                      <span style={{ color: "var(--text-2)", flex: 1 }}>Building preview…</span>
+                      <span style={{ fontFamily: '"Geist Mono", monospace', fontSize: 11, color: "var(--text-3)" }}>in progress</span>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+          </aside>
+        )}
+      </div>
+    </div>
+  );
+}
+
+Object.assign(window, { Sidebar, Topbar, Dashboard, Workspace });
+
+</script>
+<script type="text/babel">
+
+function BrandMark({ size = 28, className = "", tone = "warm" }) {
+  // Glyph-only mark: italic serif J whose tail extends into a small arrowhead.
+  // Renders as ink color — no tile. Pairs with Instrument Serif wordmark.
+  const id = React.useId();
+  return (
+    <span className={`brand-mark ${className}`} style={{ width: size, height: size, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+      <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true" style={{ overflow: "visible" }}>
+        <defs>
+          <linearGradient id={`bm-${id}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#c69a3a" />
+            <stop offset="70%" stopColor="#a47a26" />
+            <stop offset="100%" stopColor="#4977f4" />
+          </linearGradient>
+        </defs>
+        {/* Italic J: top serif bar, stem slanted right-to-left as it descends, hook curling left */}
+        <path
+          d="M19.5 4.5 H27 M23.2 4.5 L17.4 20.5 a4.8 4.8 0 0 1 -8.2 1.3"
+          fill="none"
+          stroke={`url(#bm-${id})`}
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        {/* Arrowhead continuing the hook's motion */}
+        <path
+          d="M12.2 19.8 L9.3 22.2 L12.5 24.0"
+          fill="none"
+          stroke={`url(#bm-${id})`}
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </span>
+  );
+}
+
+// Landing (signed-out index) + magic-link auth flow.
+// Two variations share the same auth modal; they differ only in layout/type scale.
+// Warm-signal palette is inherited from .opt-d on the outer frame.
+
+/* -------- Auth modal ----------
+   States: "email" | "sent" | "error" | "success"
+   When open, covers the landing. Closable by backdrop click or X.
+*/
+function AuthModal({ open, onClose, presetEmail = "" }) {
+  const [step, setStep] = React.useState("email");
+  const [email, setEmail] = React.useState(presetEmail);
+  const [code, setCode] = React.useState(["", "", "", "", "", ""]);
+  const [err, setErr] = React.useState("");
+  const [sending, setSending] = React.useState(false);
+  const codeRefs = React.useRef([]);
+
+  React.useEffect(() => {
+    if (!open) {
+      // reset state a beat after close so animation stays clean
+      const t = setTimeout(() => { setStep("email"); setCode(["","","","","",""]); setErr(""); }, 260);
+      return () => clearTimeout(t);
+    }
+    if (presetEmail) setEmail(presetEmail);
+  }, [open, presetEmail]);
+
+  if (!open) return null;
+
+  const submitEmail = (e) => {
+    e?.preventDefault();
+    if (!email || !email.includes("@")) { setErr("Enter a valid email"); return; }
+    setErr(""); setSending(true);
+    setTimeout(() => { setSending(false); setStep("sent"); setTimeout(() => codeRefs.current[0]?.focus(), 80); }, 420);
+  };
+
+  const handleCodeChange = (i, v) => {
+    const ch = v.replace(/\D/g, "").slice(-1);
+    const next = [...code]; next[i] = ch; setCode(next);
+    if (ch && i < 5) codeRefs.current[i + 1]?.focus();
+    if (next.every((c) => c !== "")) {
+      // simulate verify
+      const full = next.join("");
+      if (full === "000000") { setStep("error"); setErr("That code is invalid or expired."); return; }
+      setStep("success");
+    }
+  };
+  const handleCodeKey = (i, e) => {
+    if (e.key === "Backspace" && !code[i] && i > 0) codeRefs.current[i - 1]?.focus();
+    if (e.key === "ArrowLeft" && i > 0) codeRefs.current[i - 1]?.focus();
+    if (e.key === "ArrowRight" && i < 5) codeRefs.current[i + 1]?.focus();
+  };
+  const handleCodePaste = (e) => {
+    const paste = (e.clipboardData.getData("text") || "").replace(/\D/g, "").slice(0, 6);
+    if (!paste) return;
+    e.preventDefault();
+    const next = paste.padEnd(6, "").split("").slice(0, 6);
+    while (next.length < 6) next.push("");
+    setCode(next);
+    codeRefs.current[Math.min(paste.length, 5)]?.focus();
+    if (paste.length === 6) {
+      if (paste === "000000") { setStep("error"); setErr("That code is invalid or expired."); return; }
+      setStep("success");
+    }
+  };
+
+  return (
+    <div className="auth-backdrop" onClick={(e) => { if (e.target.classList.contains("auth-backdrop")) onClose?.(); }}>
+      <div className={`auth-modal step-${step}`} role="dialog" aria-modal="true">
+        <button className="auth-modal__x" onClick={onClose} aria-label="Close">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+
+        {step === "email" && (
+          <>
+            <div className="auth-eyebrow"><span className="dot" /> Sign in</div>
+            <h2 className="auth-h">Welcome to <em>JTransfer</em>.</h2>
+            <p className="auth-sub">We'll send a six-digit code to your email. No password.</p>
+            <form onSubmit={submitEmail} className="auth-form">
+              <label className="auth-field">
+                <span>Email</span>
+                <input
+                  type="email" autoFocus
+                  value={email} onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@studio.com"
+                />
+              </label>
+              {err && <div className="auth-err">{err}</div>}
+              <button type="submit" className="btn btn--primary auth-submit" disabled={sending}>
+                {sending ? "Sending…" : "Send code →"}
+              </button>
+              <div className="auth-foot">
+                By continuing you agree to the <a>terms</a> and <a>privacy policy</a>.
+              </div>
+            </form>
+          </>
+        )}
+
+        {(step === "sent" || step === "error") && (
+          <>
+            <div className="auth-eyebrow"><span className="dot" /> Check your inbox</div>
+            <h2 className="auth-h">Enter the <em>code</em>.</h2>
+            <p className="auth-sub">
+              We sent a six-digit code to <b>{email}</b>. It expires in 15 minutes.
+            </p>
+            <div className={`code-row ${step === "error" ? "is-err" : ""}`} onPaste={handleCodePaste}>
+              {code.map((ch, i) => (
+                <input
+                  key={i}
+                  ref={(el) => (codeRefs.current[i] = el)}
+                  value={ch}
+                  onChange={(e) => handleCodeChange(i, e.target.value)}
+                  onKeyDown={(e) => handleCodeKey(i, e)}
+                  inputMode="numeric" maxLength={1}
+                  aria-label={`Digit ${i + 1}`}
+                />
+              ))}
+            </div>
+            {err && <div className="auth-err">{err}</div>}
+            <div className="auth-foot" style={{ marginTop: 18, display: "flex", justifyContent: "space-between" }}>
+              <button className="btn btn--ghost" onClick={() => { setStep("email"); setErr(""); }}>
+                ← Use different email
+              </button>
+              <button className="btn btn--ghost">Resend code</button>
+            </div>
+          </>
+        )}
+
+        {step === "success" && (
+          <>
+            <div className="auth-success">
+              <div className="auth-success__ring">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="m5 12 5 5L20 7" />
+                </svg>
+              </div>
+              <div className="auth-eyebrow" style={{ justifyContent: "center", marginTop: 14 }}><span className="dot" /> Signed in</div>
+              <h2 className="auth-h" style={{ textAlign: "center" }}>Welcome back, <em>Jane</em>.</h2>
+              <p className="auth-sub" style={{ textAlign: "center" }}>Taking you to your workspace…</p>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* -------- Landing: Quieter (centered) -------- */
+function LandingQuiet({ onStart }) {
+  const [email, setEmail] = React.useState("");
+  return (
+    <div className="land land--quiet">
+      <header className="land__nav">
+        <div className="land__mark">
+          <BrandMark size={30} />
+          <span className="land__mark-name">JTransfer</span>
+        </div>
+        <nav className="land__nav-right">
+          <a>Docs</a>
+          <a>Changelog</a>
+        </nav>
+      </header>
+
+      <main className="land__main">
+        <div className="land__eyebrow"><span className="dot" /> Simpler handoffs</div>
+        <h1 className="land__h">
+          File handoffs <em>that actually work.</em>
+        </h1>
+        <p className="land__sub">
+          Titled packages, recipient links, shared history — for both sides.
+        </p>
+
+        <form className="land__auth" onSubmit={(e) => { e.preventDefault(); onStart(email); }}>
+          <div className="land__field">
+            <span className="land__field-label">Email</span>
+            <input
+              type="email" placeholder="you@studio.com"
+              value={email} onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+          <button type="submit" className="btn btn--primary">Continue →</button>
+        </form>
+        <div className="land__note">Six-digit code, no password.</div>
+
+        <figure className="land__preview">
+          <div className="land__preview-chrome">
+            <span /><span /><span />
+            <div className="land__preview-url">jtransfer.app/p/q2-campaign-review</div>
+          </div>
+          <MockPreview variant="quiet" />
+        </figure>
+      </main>
+
+      <footer className="land__foot">
+        <span>© 2026 JTransfer</span>
+        <span className="sep">·</span>
+        <a>status</a>
+        <a>changelog</a>
+        <a>security</a>
+      </footer>
+    </div>
+  );
+}
+
+/* -------- Landing: Bolder (split) -------- */
+function LandingBold({ onStart }) {
+  const [email, setEmail] = React.useState("");
+  return (
+    <div className="land land--bold">
+      <header className="land__nav">
+        <div className="land__mark">
+          <BrandMark size={30} />
+          <span className="land__mark-name">JTransfer</span>
+        </div>
+        <nav className="land__nav-right">
+          <a>Docs</a>
+          <a>Changelog</a>
+        </nav>
+      </header>
+
+      <main className="land__split">
+        <section className="land__left">
+          <div className="land__eyebrow"><span className="dot" /> Simpler handoffs</div>
+          <h1 className="land__h">
+            File handoffs <em>that actually work.</em>
+          </h1>
+          <p className="land__sub">
+            Titled packages, recipient links, shared history. End the "did you get my file?" thread.
+          </p>
+
+          <form className="land__auth" onSubmit={(e) => { e.preventDefault(); onStart(email); }}>
+            <div className="land__field">
+              <span className="land__field-label">Email</span>
+              <input
+                type="email" placeholder="you@studio.com"
+                value={email} onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+            <button type="submit" className="btn btn--primary">Continue →</button>
+          </form>
+          <div className="land__note">Six-digit code · no password</div>
+
+          <dl className="land__feats">
+            <div><dt>Resumable uploads</dt><dd>multi-GB files, no retries</dd></div>
+            <div><dt>No-account links</dt><dd>recipients just click</dd></div>
+            <div><dt>Expiring access</dt><dd>rotate or revoke anytime</dd></div>
+          </dl>
+        </section>
+
+        <section className="land__right">
+          <figure className="land__preview land__preview--tall">
+            <div className="land__preview-chrome">
+              <span /><span /><span />
+              <div className="land__preview-url">jtransfer.app/p/q2-campaign-review</div>
+            </div>
+            <MockPreview variant="bold" />
+          </figure>
+        </section>
+      </main>
+
+      <footer className="land__foot">
+        <span>© 2026 JTransfer</span>
+        <span className="sep">·</span>
+        <a>status</a>
+        <a>changelog</a>
+        <a>security</a>
+      </footer>
+    </div>
+  );
+}
+
+/* -------- Mock app preview used on landing figures -------- */
+function MockPreview({ variant = "quiet" }) {
+  const files = MOCK_FILES.slice(0, 6);
+  return (
+    <div className="mpv">
+      <div className="mpv__bar">
+        <div className="mpv__crumbs">
+          Packages <span className="sep">/</span>
+          <b>Q2 <em>campaign</em> review</b>
+          <span className="chip chip--ok"><span className="dot" /> Open</span>
+        </div>
+        <div className="mpv__bar-right">
+          <span className="mpv__ic" /><span className="mpv__ic" /><span className="mpv__ic" /><span className="mpv__ic" />
+        </div>
+      </div>
+      <div className="mpv__grid">
+        {files.map((f) => (
+          <div key={f.id} className="mpv__card">
+            <div className="mpv__thumb" style={{ aspectRatio: "4 / 3" }}>
+              <Placeholder label={f.ext} ext="" tone="warm" />
+              <span className={`mpv__role ${f.role === "them" ? "rec" : ""}`}>{f.role === "you" ? "You" : "Them"}</span>
+            </div>
+            <div className="mpv__body">
+              <div className="mpv__name">{f.name}</div>
+              <div className="mpv__meta">{f.ext} · {formatBytes(f.size)}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+Object.assign(window, { AuthModal, LandingQuiet, LandingBold });
+
+</script>
+<script type="text/babel">
+
+function BrandMark({ size = 28, className = "", tone = "warm" }) {
+  // Glyph-only mark: italic serif J whose tail extends into a small arrowhead.
+  // Renders as ink color — no tile. Pairs with Instrument Serif wordmark.
+  const id = React.useId();
+  return (
+    <span className={`brand-mark ${className}`} style={{ width: size, height: size, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+      <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true" style={{ overflow: "visible" }}>
+        <defs>
+          <linearGradient id={`bm-${id}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#c69a3a" />
+            <stop offset="70%" stopColor="#a47a26" />
+            <stop offset="100%" stopColor="#4977f4" />
+          </linearGradient>
+        </defs>
+        {/* Italic J: top serif bar, stem slanted right-to-left as it descends, hook curling left */}
+        <path
+          d="M19.5 4.5 H27 M23.2 4.5 L17.4 20.5 a4.8 4.8 0 0 1 -8.2 1.3"
+          fill="none"
+          stroke={`url(#bm-${id})`}
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        {/* Arrowhead continuing the hook's motion */}
+        <path
+          d="M12.2 19.8 L9.3 22.2 L12.5 24.0"
+          fill="none"
+          stroke={`url(#bm-${id})`}
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </span>
+  );
+}
+
+// Main app: switches between Dashboard/Workspace and between 4 options.
+
+function App() {
+  const [screen, setScreen] = React.useState(
+    () => localStorage.getItem("jt_screen") || "landing"
+  );
+  const [landingVar, setLandingVar] = React.useState(
+    () => localStorage.getItem("jt_land") || "bold"
+  );
+  const [authOpen, setAuthOpen] = React.useState(false);
+  const [authEmail, setAuthEmail] = React.useState("");
+
+  React.useEffect(() => { localStorage.setItem("jt_screen", screen); }, [screen]);
+  React.useEffect(() => { localStorage.setItem("jt_land", landingVar); }, [landingVar]);
+
+  const screenInfo = {
+    landing: { name: "Landing", desc: "Signed-out index. Email → code. Product preview alongside." },
+    dashboard: { name: "Dashboard", desc: "Signed-in home. Packages, activity, status filters." },
+    workspace: { name: "Workspace", desc: "Package detail. File grid, collapsible info panel." },
+  };
+
+  const openAuth = (email) => {
+    setAuthEmail(email || "");
+    setAuthOpen(true);
+  };
+
+  return (
+    <div>
+      <div className="view-chrome">
+        <div className="view-chrome__brand">
+          <BrandMark size={28} />
+          <span>
+            <b>JTransfer</b>
+            
+          </span>
+        </div>
+        <div style={{ display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap" }}>
+          <div className="tabs">
+            <button className={screen === "landing" ? "on" : ""} onClick={() => setScreen("landing")}>Landing</button>
+            <button className={screen === "dashboard" ? "on" : ""} onClick={() => setScreen("dashboard")}>Dashboard</button>
+            <button className={screen === "workspace" ? "on" : ""} onClick={() => setScreen("workspace")}>Workspace</button>
+          </div>
+          {screen === "landing" && (
+            <div className="subtabs">
+              <button className={landingVar === "quiet" ? "on" : ""} onClick={() => setLandingVar("quiet")}>Quieter</button>
+              <button className={landingVar === "bold" ? "on" : ""} onClick={() => setLandingVar("bold")}>Bolder</button>
+            </div>
+          )}
+          {screen === "landing" && (
+            <button
+              onClick={() => openAuth("")}
+              style={{
+                font: "inherit", fontSize: 12.5, fontWeight: 500, border: "none",
+                padding: "7px 14px", borderRadius: 999,
+                background: "#0f1520", color: "#fff", cursor: "pointer",
+              }}
+            >
+              Open sign-in →
+            </button>
+          )}
+        </div>
+        <div className="view-chrome__right">
+          {screen === "landing" ? (
+            <>
+              <span>{landingVar === "quiet" ? "Quieter" : "Bolder"}</span>
+              <span className="kbd">1/2</span>
+            </>
+          ) : (
+            <span className="kbd" style={{ color: "#0f1520" }}>Signed in</span>
+          )}
+        </div>
+      </div>
+
+      <div className="stage">
+        <div className="stage__caption">
+          <h2>{screenInfo[screen].name}{screen === "landing" && <span>· {landingVar === "quiet" ? "Quieter" : "Bolder"}</span>}</h2>
+          <p>{screenInfo[screen].desc}</p>
+        </div>
+        <div className="frame opt opt-d">
+          {screen === "landing" ? (
+            <div style={{ position: "relative" }}>
+              {landingVar === "quiet"
+                ? <LandingQuiet onStart={openAuth} />
+                : <LandingBold onStart={openAuth} />
+              }
+              <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} presetEmail={authEmail} />
+            </div>
+          ) : (
+            <div className="shell">
+              <Sidebar current={screen === "dashboard" ? "home" : "package"} />
+              <div className="main">
+                {screen === "dashboard" ? (
+                  <>
+                    <Topbar crumbs={[{ label: "Home", bold: true }]} />
+                    <Dashboard variant="d" />
+                  </>
+                ) : (
+                  <Workspace variant="d" />
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+React.useEffect = React.useEffect || (() => {});
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+
+// Keyboard shortcuts: 1/2 flip landing variant
+window.addEventListener("keydown", (e) => {
+  if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+  if (e.key === "1") document.querySelectorAll(".subtabs button")[0]?.click();
+  if (e.key === "2") document.querySelectorAll(".subtabs button")[1]?.click();
+});
+
+</script>
+  </body>
+</html>

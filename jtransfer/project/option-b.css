@@ -1,0 +1,42 @@
+/* Option B — Serif lede. Same system, same palette — Instrument Serif does more work.
+   - H1s lean on serif italic rather than DM Sans.
+   - Stat numbers get a subtle tabular/serif split to feel editorial.
+   - Slightly more generous hero padding.
+*/
+.opt-b .hero {
+  padding: 40px 40px 36px;
+  background:
+    radial-gradient(800px 300px at 100% 0%, rgba(73, 119, 244, 0.1), transparent 58%),
+    linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.96)),
+    var(--surface);
+}
+.opt-b .hero h1 {
+  font-family: "Instrument Serif", serif;
+  font-style: normal; font-weight: 400;
+  font-size: 58px; line-height: 1; letter-spacing: -0.02em;
+  max-width: 14ch;
+}
+.opt-b .hero h1 em {
+  font-family: "Instrument Serif", serif;
+  font-style: italic; color: var(--accent);
+}
+.opt-b .hero p { font-size: 16px; max-width: 50ch; }
+
+.opt-b .stat__val {
+  font-family: "Instrument Serif", serif; font-weight: 400; font-size: 34px;
+  letter-spacing: -0.01em; line-height: 1;
+}
+.opt-b .stat__label { font-size: 10.5px; letter-spacing: 0.16em; }
+
+.opt-b .pkg-hero h1 {
+  font-family: "Instrument Serif", serif; font-weight: 400;
+  font-size: 42px; letter-spacing: -0.015em; line-height: 1.05;
+}
+.opt-b .pkg-hero h1 em { color: var(--accent); }
+
+.opt-b .panel__head h3 {
+  font-family: "Instrument Serif", serif; font-weight: 400; font-size: 20px; letter-spacing: -0.01em;
+}
+.opt-b .files-head h2 {
+  font-family: "Instrument Serif", serif; font-weight: 400; font-size: 24px; letter-spacing: -0.01em;
+}

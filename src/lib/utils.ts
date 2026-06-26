@@ -14,7 +14,9 @@ export function randomToken(bytes = 32): string {
 }
 
 export function randomCode(): string {
-  return `${Math.floor(100000 + Math.random() * 900000)}`;
+  const raw = new Uint32Array(1);
+  crypto.getRandomValues(raw);
+  return String(raw[0] % 1_000_000).padStart(6, "0");
 }
 
 export async function sha256Hex(input: string): Promise<string> {

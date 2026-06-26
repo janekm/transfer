@@ -3,14 +3,37 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#edf3fb" />
     <title>JTransfer</title>
     <meta
       name="description"
-      content="Cloudflare-native package transfer for secure shared uploads."
+      content="Simpler package handoffs with secure shared uploads."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital,wght@0,400;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@300;400;500&display=swap"
     />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div
+        style="
+          min-height: 100vh;
+          display: grid;
+          place-items: center;
+          color: #5f7188;
+          background:
+            radial-gradient(1000px 560px at 20% -10%, rgba(73, 119, 244, 0.08), transparent 60%),
+            radial-gradient(1000px 560px at 100% 100%, rgba(145, 178, 241, 0.08), transparent 60%),
+            #edf3fb;
+          font: 14px/1.5 'DM Sans', system-ui, sans-serif;
+        "
+      >
+        Loading JTransfer…
+      </div>
+    </div>
     <script type="module" src="/src/client/main.tsx"></script>
   </body>
 </html>

@@ -12,10 +12,12 @@ import * as dbSchema from "./db/schema";
 import {
   AUTH_CODE_TTL_MS,
   AUTH_COOKIE,
+  IMAGE_PREVIEW_MAX_SOURCE_BYTES,
   OWNER_SESSION_TTL_MS,
   PART_SIZE_BYTES,
   SINGLE_UPLOAD_MAX_BYTES,
   TEXT_PREVIEW_BYTES,
+  URL_IMPORT_PART_SIZE_BYTES,
   ZIP_MAX_ENTRIES,
   ZIP_MAX_IMAGE_PREVIEW_SOURCE_BYTES,
   ZIP_MAX_PREVIEW_UNCOMPRESSED_BYTES,
@@ -25,8 +27,11 @@ import {
 } from "./lib/constants";
 import type {
   ActorRole,
+  ActivityResponse,
   ArchiveEntryDto,
   FileDto,
+  FileShareLinkResponse,
+  InboxResponse,
   ImagePreviewDto,
   OwnerPackageResponse,
   PackageDetailDto,
@@ -35,8 +40,16 @@ import type {
   RecipientViewResponse,
   SessionPayload,
   TextPreviewDto,
+  UrlImportDto,
+  UrlImportsResponse,
+  UrlImportStartResponse,
   UploadStartResponse,
 } from "./lib/shared";
+import { createFileShareToken, verifyFileShareToken } from "./lib/share-links";
+import {
+  expectedLegacyPartSize,
+  validateCompletedParts,
+} from "./lib/uploads";
 import {
   buildArchivePreviewKey,
   buildObjectKey,
@@ -64,6 +77,8 @@ type Database = ReturnType<typeof createDb>;
 type PackageRow = typeof dbSchema.packages.$inferSelect;
 type FileRow = typeof dbSchema.files.$inferSelect;
 type ArchiveEntryRow = typeof dbSchema.archiveEntries.$inferSelect;
+type UploadSessionRow = typeof dbSchema.uploadSessions.$inferSelect;
+type UrlImportSessionRow = typeof dbSchema.urlImportSessions.$inferSelect;
 
 const authRequestSchema = z.object({
   email: z.string().email().optional(),
@@ -92,8 +107,13 @@ const uploadCompleteSchema = z.object({
   recipientToken: z.string().optional(),
 });
 
-const emptySchema = z.object({
-  recipientToken: z.string().optional(),
+const importUrlSchema = z.object({
+  url: z.string().url().max(8192),
+  fileName: z.string().trim().min(1).max(255).optional(),
+  mimeType: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.string().min(1).max(255).optional()
+  ),
 });
 
 const app = new Hono<{ Bindings: Env }>();
@@ -105,7 +125,12 @@ app.onError((error, c) => {
   if (error instanceof z.ZodError) {
     return c.json({ error: "Invalid request payload", details: error.issues }, 400);
   }
-  console.error("unhandled error", { error });
+  console.error("unhandled error", {
+    name: error instanceof Error ? error.name : undefined,
+    message: error instanceof Error ? error.message : String(error),
+    stack: error instanceof Error ? error.stack : undefined,
+    cause: error instanceof Error ? error.cause : undefined,
+  });
   return c.json({ error: "Internal server error" }, 500);
 });
 
@@ -230,7 +255,7 @@ async function putGeneratedPreview(
     lineHeight?: number;
     fontSize?: number;
   },
-  options?: { status?: FileDto["status"]; previewStatus?: PreviewStatus }
+  options?: { status?: FileDto["status"]; previewStatus?: PreviewStatus; errorCode?: string }
 ) {
   await initResvg.ensure();
   const renderedSvg = await Resvg.async(svg);
@@ -277,6 +302,9 @@ async function putGeneratedPreview(
         width,
         height,
         contentType,
+        errorCode:
+          options?.errorCode ??
+          (options?.previewStatus === "failed" ? "preview_unavailable" : undefined),
       } satisfies ImagePreviewDto),
       now(),
       file.id
@@ -361,6 +389,28 @@ async function requestRateLimit(
 async function readJson<T>(request: Request, schema: z.ZodSchema<T>): Promise<T> {
   const payload = await request.json();
   return schema.parse(payload);
+}
+
+function timingSafeStringEqual(left: string, right: string): boolean {
+  if (left.length !== right.length) {
+    return false;
+  }
+  let result = 0;
+  for (let index = 0; index < left.length; index += 1) {
+    result |= left.charCodeAt(index) ^ right.charCodeAt(index);
+  }
+  return result === 0;
+}
+
+function requireCliApiRequest(env: Env, request: Request): void {
+  if (!env.CLI_API_TOKEN) {
+    throw new HTTPException(503, { message: "CLI API is not configured" });
+  }
+  const header = request.headers.get("authorization") ?? "";
+  const [scheme, token] = header.split(/\s+/, 2);
+  if (scheme !== "Bearer" || !token || !timingSafeStringEqual(token, env.CLI_API_TOKEN)) {
+    throw new HTTPException(401, { message: "CLI API token required" });
+  }
 }
 
 function getIp(request: Request): string {
@@ -694,6 +744,7 @@ async function mapPackageDetail(
       previewStatus: file.previewStatus as FileDto["previewStatus"],
       previewKind: file.previewKind as FileDto["previewKind"],
       downloadUrl: buildFileDownloadUrl(file.id, recipientToken),
+      shareUrl: null,
       previewUrl:
         file.previewKey && file.previewKind === "image"
           ? buildFilePreviewUrl(file.id, recipientToken)
@@ -744,6 +795,17 @@ async function queuePreview(
 async function processImagePreview(env: Env, file: FileRow, object: R2ObjectBody) {
   if (!object.body) {
     throw new Error("Missing file body");
+  }
+  if (object.size > IMAGE_PREVIEW_MAX_SOURCE_BYTES) {
+    await processGenericPreview(env, file, {
+      subtitle: "Image file",
+      bodyLines: wrapPreviewText("Preview unavailable: source image is too large.", 6, 56),
+      accent: "amber",
+      status: "ready",
+      previewStatus: "failed",
+      errorCode: "source_too_large",
+    });
+    return;
   }
   const sourceBytes = new Uint8Array(await object.arrayBuffer());
   const transformed = resizeImageToWebp(
@@ -813,6 +875,7 @@ async function processGenericPreview(
     accent?: "green" | "amber" | "slate";
     status?: FileDto["status"];
     previewStatus?: PreviewStatus;
+    errorCode?: string;
   }
 ) {
   await putGeneratedPreview(
@@ -833,6 +896,7 @@ async function processGenericPreview(
     {
       status: options?.status,
       previewStatus: options?.previewStatus,
+      errorCode: options?.errorCode,
     }
   );
 }
@@ -852,14 +916,78 @@ async function clearArchiveEntries(env: Env, parentFileId: string) {
   await env.DB.prepare("DELETE FROM archive_entries WHERE parent_file_id = ?").bind(parentFileId).run();
 }
 
+function withUploadSignatureValidation(
+  body: ReadableStream<Uint8Array>,
+  file: FileRow,
+  shouldValidate: boolean
+) {
+  if (!shouldValidate) {
+    return body;
+  }
+  let prefix = new Uint8Array(0);
+  let validated = false;
+  function validate() {
+    if (validated) {
+      return;
+    }
+    validated = true;
+    const signature = sniffSignature(prefix);
+    if (!isValidUploadType(file.displayName, file.mimeType, signature)) {
+      throw new Error("Unsupported or mismatched file type");
+    }
+  }
+  return body.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        if (!validated && prefix.byteLength < 12) {
+          const next = new Uint8Array(Math.min(12, prefix.byteLength + chunk.byteLength));
+          next.set(prefix);
+          next.set(chunk.slice(0, next.byteLength - prefix.byteLength), prefix.byteLength);
+          prefix = next;
+          if (prefix.byteLength >= 12) {
+            validate();
+          }
+        }
+        controller.enqueue(chunk);
+      },
+      flush() {
+        validate();
+      },
+    })
+  );
+}
+
+async function validateBlobUploadSignature(body: Blob, file: FileRow) {
+  const signature = sniffSignature(new Uint8Array(await body.slice(0, 12).arrayBuffer()));
+  if (!isValidUploadType(file.displayName, file.mimeType, signature)) {
+    throw new Error("Unsupported or mismatched file type");
+  }
+}
+
+async function readUploadPartBytes(
+  request: Request,
+  file: FileRow,
+  shouldValidate: boolean
+): Promise<ArrayBuffer> {
+  const buffer = await request.arrayBuffer();
+  if (shouldValidate) {
+    const signature = sniffSignature(new Uint8Array(buffer.slice(0, 12)));
+    if (!isValidUploadType(file.displayName, file.mimeType, signature)) {
+      throw new Error("Unsupported or mismatched file type");
+    }
+  }
+  return buffer;
+}
+
 async function processZipPreview(env: Env, file: FileRow, object: R2ObjectBody) {
   if (object.size > ZIP_MAX_SOURCE_BYTES) {
     await processGenericPreview(env, file, {
       subtitle: "ZIP archive",
-      bodyLines: wrapPreviewText("Preview failed: archive too large for safe inspection.", 6, 56),
+      bodyLines: wrapPreviewText("Preview unavailable: archive is too large for safe inspection.", 6, 56),
       accent: "amber",
-      status: "failed",
+      status: "ready",
       previewStatus: "failed",
+      errorCode: "source_too_large",
     });
     return;
   }
@@ -873,8 +1001,9 @@ async function processZipPreview(env: Env, file: FileRow, object: R2ObjectBody) 
       subtitle: "ZIP archive",
       bodyLines: wrapPreviewText("Preview failed: archive contains too many entries.", 6, 56),
       accent: "amber",
-      status: "failed",
+      status: "ready",
       previewStatus: "failed",
+      errorCode: "too_many_entries",
     });
     return;
   }
@@ -884,8 +1013,9 @@ async function processZipPreview(env: Env, file: FileRow, object: R2ObjectBody) 
       subtitle: "ZIP archive",
       bodyLines: wrapPreviewText("Preview failed: encrypted archives are not supported.", 6, 56),
       accent: "amber",
-      status: "failed",
+      status: "ready",
       previewStatus: "failed",
+      errorCode: "encrypted_archive",
     });
     return;
   }
@@ -1102,6 +1232,603 @@ async function resolveUploadSessionAccess(
   return { session, file, access };
 }
 
+function fileNameFromContentDisposition(value: string | null): string | null {
+  if (!value) {
+    return null;
+  }
+  const encodedMatch = value.match(/filename\*=[^']*''([^;]+)/i);
+  if (encodedMatch?.[1]) {
+    try {
+      return decodeURIComponent(encodedMatch[1].trim().replace(/^"|"$/g, ""));
+    } catch {
+      return encodedMatch[1].trim().replace(/^"|"$/g, "");
+    }
+  }
+  const match = value.match(/filename="([^"]+)"|filename=([^;]+)/i);
+  return (match?.[1] ?? match?.[2] ?? null)?.trim() ?? null;
+}
+
+function normalizeUploadFileName(value: string | null): string {
+  const name = (value ?? "")
+    .trim()
+    .split(/[\\/]/)
+    .filter(Boolean)
+    .at(-1);
+  if (!name || name.length > 255) {
+    throw new HTTPException(400, { message: "A valid file name is required" });
+  }
+  return name;
+}
+
+type CliUploadBody = {
+  fileName: string;
+  mimeType?: string;
+  sizeBytes: number;
+  body: ReadableStream<Uint8Array> | Blob;
+};
+
+async function readCliUploadBody(request: Request): Promise<CliUploadBody> {
+  const url = new URL(request.url);
+  const contentType = request.headers.get("content-type") ?? "";
+  if (contentType.toLowerCase().includes("multipart/form-data")) {
+    const form = await request.formData();
+    const value = form.get("file") ?? form.get("files");
+    if (!(value instanceof File)) {
+      throw new HTTPException(400, { message: "Multipart upload must include a file field" });
+    }
+    const requestedName = form.get("fileName");
+    const fileName = normalizeUploadFileName(
+      typeof requestedName === "string" && requestedName.trim() ? requestedName : value.name
+    );
+    if (value.size <= 0) {
+      throw new HTTPException(400, { message: "File must not be empty" });
+    }
+    return {
+      fileName,
+      mimeType: value.type || undefined,
+      sizeBytes: value.size,
+      body: value,
+    };
+  }
+
+  const body = request.body;
+  if (!body) {
+    throw new HTTPException(400, { message: "Upload body missing" });
+  }
+  const fileName = normalizeUploadFileName(
+    url.searchParams.get("fileName") ??
+      url.searchParams.get("filename") ??
+      request.headers.get("x-file-name") ??
+      fileNameFromContentDisposition(request.headers.get("content-disposition"))
+  );
+  const sizeBytes = Number(request.headers.get("content-length"));
+  if (!Number.isInteger(sizeBytes) || sizeBytes <= 0) {
+    throw new HTTPException(400, { message: "Content-Length is required for raw uploads" });
+  }
+  return {
+    fileName,
+    mimeType: contentType || undefined,
+    sizeBytes,
+    body,
+  };
+}
+
+async function createPublicFileLink(env: Env, file: Pick<FileRow, "id" | "packageId">, baseUrl: string) {
+  const token = await createFileShareToken(appEnv(env).tokenSigningSecret, {
+    fileId: file.id,
+    packageId: file.packageId,
+  });
+  return `${baseUrl.replace(/\/$/, "")}/f/${token}`;
+}
+
+function fileNameFromUrlPath(value: URL): string | null {
+  const decodedPath = decodeURIComponent(value.pathname);
+  const name = decodedPath
+    .split("/")
+    .filter(Boolean)
+    .at(-1)
+    ?.trim();
+  return name || null;
+}
+
+function fileNameFromB2ContentDisposition(value: URL): string | null {
+  const raw = value.searchParams.get("b2ContentDisposition");
+  if (!raw) {
+    return null;
+  }
+  return fileNameFromContentDisposition(raw);
+}
+
+function parseContentLength(value: string | null): number | null {
+  const size = Number(value);
+  return Number.isInteger(size) && size > 0 ? size : null;
+}
+
+function parseTotalSizeFromContentRange(value: string | null): number | null {
+  if (!value) {
+    return null;
+  }
+  const match = value.match(/\/(\d+)$/);
+  return match ? parseContentLength(match[1]) : null;
+}
+
+function normalizeHeaderMimeType(value: string | null): string | undefined {
+  const mimeType = value?.split(";")[0]?.trim();
+  return mimeType || undefined;
+}
+
+type SourceMetadata = {
+  url: URL;
+  sourceHost: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  supportsRanges: boolean;
+};
+
+async function fetchSourceRangeProbe(sourceUrl: URL): Promise<{
+  ok: boolean;
+  status: number;
+  sizeBytes: number | null;
+  contentType?: string;
+  contentDisposition?: string | null;
+}> {
+  const response = await fetch(sourceUrl.toString(), {
+    headers: { range: "bytes=0-0" },
+    redirect: "follow",
+  });
+  await response.body?.cancel().catch(() => undefined);
+  return {
+    ok: response.status === 206,
+    status: response.status,
+    sizeBytes:
+      parseTotalSizeFromContentRange(response.headers.get("content-range")) ??
+      parseContentLength(response.headers.get("content-length")),
+    contentType: normalizeHeaderMimeType(response.headers.get("content-type")),
+    contentDisposition: response.headers.get("content-disposition"),
+  };
+}
+
+async function fetchSourceMetadata(input: {
+  url: string;
+  fileName?: string;
+  mimeType?: string;
+}): Promise<SourceMetadata> {
+  const sourceUrl = new URL(input.url);
+  if (sourceUrl.protocol !== "https:" && sourceUrl.protocol !== "http:") {
+    throw new HTTPException(400, { message: "Source URL must be HTTP or HTTPS" });
+  }
+  if (sourceUrl.username || sourceUrl.password) {
+    throw new HTTPException(400, { message: "Source URL must not contain embedded credentials" });
+  }
+
+  let sizeBytes: number | null = null;
+  let contentType: string | undefined;
+  let contentDisposition: string | null = null;
+  let supportsRanges = false;
+
+  const head = await fetch(sourceUrl.toString(), { method: "HEAD", redirect: "follow" }).catch(
+    () => null
+  );
+  if (head && !head.ok) {
+    throw new HTTPException(400, {
+      message: `Source URL is not downloadable: HTTP ${head.status}`,
+    });
+  }
+  if (head) {
+    sizeBytes = parseContentLength(head.headers.get("content-length"));
+    contentType = normalizeHeaderMimeType(head.headers.get("content-type"));
+    contentDisposition = head.headers.get("content-disposition");
+    supportsRanges = (head.headers.get("accept-ranges") ?? "").toLowerCase().includes("bytes");
+  }
+
+  if (!sizeBytes || !supportsRanges) {
+    const probe = await fetchSourceRangeProbe(sourceUrl);
+    if (probe.status < 200 || probe.status >= 300) {
+      throw new HTTPException(400, {
+        message: `Source URL is not downloadable: HTTP ${probe.status}`,
+      });
+    }
+    sizeBytes = sizeBytes ?? probe.sizeBytes;
+    contentType = contentType ?? probe.contentType;
+    contentDisposition = contentDisposition ?? probe.contentDisposition ?? null;
+    supportsRanges = supportsRanges || probe.ok;
+  }
+
+  if (!sizeBytes) {
+    throw new HTTPException(400, {
+      message: "Source URL must expose a Content-Length or Content-Range",
+    });
+  }
+
+  const fileName = normalizeUploadFileName(
+    input.fileName ??
+      fileNameFromContentDisposition(contentDisposition) ??
+      fileNameFromB2ContentDisposition(sourceUrl) ??
+      fileNameFromUrlPath(sourceUrl) ??
+      "imported-file"
+  );
+  const mimeType = inferMimeType(fileName, input.mimeType ?? contentType);
+  return {
+    url: sourceUrl,
+    sourceHost: sourceUrl.hostname,
+    fileName,
+    mimeType,
+    sizeBytes,
+    supportsRanges,
+  };
+}
+
+function mapUrlImport(row: UrlImportSessionRow): UrlImportDto {
+  return {
+    id: row.id,
+    fileId: row.fileId,
+    packageId: row.packageId,
+    displayName: row.displayName,
+    sourceHost: row.sourceHost,
+    mimeType: row.mimeType,
+    sizeBytes: row.sizeBytes,
+    importedBytes: row.importedBytes,
+    completedParts: row.completedParts,
+    totalParts: row.totalParts,
+    status: row.status as UrlImportDto["status"],
+    errorMessage: row.errorMessage ?? null,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+async function queueUrlImport(
+  env: Env,
+  importSessionId: string,
+  executionCtx?: { waitUntil(promise: Promise<unknown>): void }
+) {
+  if (env.IMPORT_QUEUE) {
+    await env.IMPORT_QUEUE.send({ importSessionId });
+    return;
+  }
+  const promise = processUrlImportJob(env, importSessionId);
+  if (executionCtx) {
+    executionCtx.waitUntil(promise);
+  } else {
+    await promise;
+  }
+}
+
+async function createUrlImportSession(
+  env: Env,
+  pkg: PackageRow,
+  actorRole: ActorRole,
+  input: { url: string; fileName?: string; mimeType?: string },
+  executionCtx?: { waitUntil(promise: Promise<unknown>): void }
+): Promise<UrlImportSessionRow> {
+  if (pkg.status === "expired") {
+    throw new HTTPException(410, { message: "Package expired" });
+  }
+  if (pkg.status !== "open") {
+    throw new HTTPException(409, { message: "Package is read-only" });
+  }
+  if (pkg.topLevelFileCount >= 1000) {
+    throw new HTTPException(409, { message: "Package file limit reached" });
+  }
+
+  const source = await fetchSourceMetadata(input);
+  if (source.sizeBytes > appEnv(env).maxFileBytes) {
+    throw new HTTPException(413, { message: "File exceeds max size" });
+  }
+  if (pkg.storageBytes + source.sizeBytes > appEnv(env).maxPackageBytes) {
+    throw new HTTPException(413, { message: "Package exceeds max size" });
+  }
+  if (source.sizeBytes > SINGLE_UPLOAD_MAX_BYTES && !source.supportsRanges) {
+    throw new HTTPException(400, {
+      message: "Large URL imports require HTTP byte-range support",
+    });
+  }
+
+  const extension = fileExtension(source.fileName);
+  const fileId = randomId("file");
+  const objectKey = buildObjectKey(pkg.id, fileId, source.fileName);
+  const partSizeBytes =
+    source.sizeBytes <= SINGLE_UPLOAD_MAX_BYTES ? source.sizeBytes : URL_IMPORT_PART_SIZE_BYTES;
+  const totalParts = Math.max(1, Math.ceil(source.sizeBytes / partSizeBytes));
+  let r2UploadId: string | null = null;
+  if (totalParts > 1) {
+    const upload = await env.FILES_BUCKET.createMultipartUpload(objectKey, {
+      httpMetadata: { contentType: source.mimeType },
+    });
+    r2UploadId = upload.uploadId;
+  }
+
+  const current = now();
+  const file: FileRow = {
+    id: fileId,
+    packageId: pkg.id,
+    actorRole,
+    displayName: source.fileName,
+    objectKey,
+    mimeType: source.mimeType,
+    extension,
+    sizeBytes: source.sizeBytes,
+    fileKind: isZipFile(source.mimeType, extension) ? "archive" : "file",
+    status: "uploading",
+    previewStatus: "none",
+    previewKind: "none",
+    previewKey: null,
+    previewMetaJson: null,
+    deletedAt: null,
+    createdAt: current,
+    updatedAt: current,
+  };
+  const importSession: UrlImportSessionRow = {
+    id: randomId("imp"),
+    fileId,
+    packageId: pkg.id,
+    actorRole,
+    sourceUrl: source.url.toString(),
+    sourceHost: source.sourceHost,
+    displayName: source.fileName,
+    objectKey,
+    mimeType: source.mimeType,
+    sizeBytes: source.sizeBytes,
+    r2UploadId,
+    partSizeBytes,
+    totalParts,
+    completedPartsJson: "[]",
+    completedParts: 0,
+    importedBytes: 0,
+    nextPartNumber: 1,
+    status: "queued",
+    attempts: 0,
+    errorCode: null,
+    errorMessage: null,
+    expiresAt: current + 24 * 60 * 60 * 1000,
+    createdAt: current,
+    updatedAt: current,
+  };
+
+  const database = createDb(env);
+  await database.insert(dbSchema.files).values(file);
+  await database.insert(dbSchema.urlImportSessions).values(importSession);
+  await insertPackageEvent(env, pkg.id, actorRole, "file.import_queued", {
+    fileId,
+    fileName: source.fileName,
+    sizeBytes: source.sizeBytes,
+    sourceHost: source.sourceHost,
+  });
+  await queueUrlImport(env, importSession.id, executionCtx);
+  return importSession;
+}
+
+async function getUrlImportSession(env: Env, importSessionId: string) {
+  const database = createDb(env);
+  const [importSession] = await database
+    .select()
+    .from(dbSchema.urlImportSessions)
+    .where(eq(dbSchema.urlImportSessions.id, importSessionId))
+    .limit(1);
+  return importSession;
+}
+
+async function markUrlImportFailed(
+  env: Env,
+  importSession: UrlImportSessionRow,
+  options: {
+    status?: "failed" | "expired" | "aborted";
+    errorCode: string;
+    errorMessage: string;
+    deleteFile?: boolean;
+  }
+) {
+  if (importSession.r2UploadId) {
+    const upload = env.FILES_BUCKET.resumeMultipartUpload(
+      importSession.objectKey,
+      importSession.r2UploadId
+    );
+    await upload.abort().catch((error) => {
+      console.warn("url import multipart abort failed", {
+        importSessionId: importSession.id,
+        error,
+      });
+    });
+  }
+  await env.FILES_BUCKET.delete(importSession.objectKey).catch(() => undefined);
+  await env.DB.prepare(
+    "UPDATE url_import_sessions SET status = ?, error_code = ?, error_message = ?, updated_at = ? WHERE id = ?"
+  )
+    .bind(
+      options.status ?? "failed",
+      options.errorCode,
+      options.errorMessage.slice(0, 1000),
+      now(),
+      importSession.id
+    )
+    .run();
+  if (options.deleteFile ?? true) {
+    await env.DB.prepare(
+      "UPDATE files SET status = 'deleted', preview_status = 'failed', deleted_at = ?, updated_at = ? WHERE id = ?"
+    )
+      .bind(now(), now(), importSession.fileId)
+      .run();
+  } else {
+    await env.DB.prepare(
+      "UPDATE files SET status = 'failed', preview_status = 'failed', updated_at = ? WHERE id = ?"
+    )
+      .bind(now(), importSession.fileId)
+      .run();
+  }
+}
+
+async function recordUrlImportAttempt(env: Env, importSessionId: string, error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+  await env.DB.prepare(
+    "UPDATE url_import_sessions SET attempts = attempts + 1, error_code = 'retryable_error', error_message = ?, updated_at = ? WHERE id = ?"
+  )
+    .bind(message.slice(0, 1000), now(), importSessionId)
+    .run();
+  const importSession = await getUrlImportSession(env, importSessionId);
+  if (importSession && importSession.attempts >= 4) {
+    await markUrlImportFailed(env, importSession, {
+      errorCode: "too_many_failures",
+      errorMessage: message,
+    });
+    return "failed" as const;
+  }
+  return "retry" as const;
+}
+
+async function assertImportedObjectSize(env: Env, importSession: UrlImportSessionRow) {
+  const object = await env.FILES_BUCKET.head(importSession.objectKey);
+  if (!object) {
+    throw new Error("Imported object missing");
+  }
+  if (object.size !== importSession.sizeBytes) {
+    throw new Error("Imported object size mismatch");
+  }
+}
+
+async function fetchImportPartStream(importSession: UrlImportSessionRow, partNumber: number) {
+  const offset = (partNumber - 1) * importSession.partSizeBytes;
+  const end = Math.min(importSession.sizeBytes - 1, offset + importSession.partSizeBytes - 1);
+  const response = await fetch(importSession.sourceUrl, {
+    headers: { range: `bytes=${offset}-${end}` },
+    redirect: "follow",
+  });
+  if (response.status !== 206 || !response.body) {
+    await response.body?.cancel().catch(() => undefined);
+    throw new Error(`Source did not return requested byte range: HTTP ${response.status}`);
+  }
+  const expectedSize = end - offset + 1;
+  const declaredSize =
+    parseContentLength(response.headers.get("content-length")) ??
+    (() => {
+      const range = response.headers.get("content-range");
+      const match = range?.match(/^bytes\s+(\d+)-(\d+)\//i);
+      return match ? Number(match[2]) - Number(match[1]) + 1 : null;
+    })();
+  if (declaredSize !== null && declaredSize !== expectedSize) {
+    await response.body.cancel().catch(() => undefined);
+    throw new Error(`Imported part size mismatch: expected ${expectedSize}, got ${declaredSize}`);
+  }
+  return response.body;
+}
+
+async function processUrlImportJob(env: Env, importSessionId: string) {
+  const database = createDb(env);
+  const importSession = await getUrlImportSession(env, importSessionId);
+  if (!importSession || !["queued", "importing"].includes(importSession.status)) {
+    return;
+  }
+  const [file] = await database
+    .select()
+    .from(dbSchema.files)
+    .where(eq(dbSchema.files.id, importSession.fileId))
+    .limit(1);
+  const pkg = await getPackageById(env, importSession.packageId);
+  if (!file || file.deletedAt || !pkg || pkg.status === "deleted") {
+    await markUrlImportFailed(env, importSession, {
+      status: "aborted",
+      errorCode: "missing_file_or_package",
+      errorMessage: "File or package no longer exists",
+    });
+    return;
+  }
+  if (importSession.expiresAt <= now()) {
+    await markUrlImportFailed(env, importSession, {
+      status: "expired",
+      errorCode: "expired",
+      errorMessage: "URL import session expired",
+    });
+    return;
+  }
+
+  await env.DB.prepare(
+    "UPDATE url_import_sessions SET status = 'importing', error_code = NULL, error_message = NULL, updated_at = ? WHERE id = ?"
+  )
+    .bind(now(), importSession.id)
+    .run();
+
+  if (!importSession.r2UploadId) {
+    const response = await fetch(importSession.sourceUrl, { redirect: "follow" });
+    if (!response.ok || !response.body) {
+      await response.body?.cancel().catch(() => undefined);
+      throw new Error(`Source download failed: HTTP ${response.status}`);
+    }
+    const declaredSize = parseContentLength(response.headers.get("content-length"));
+    if (declaredSize && declaredSize !== importSession.sizeBytes) {
+      await response.body.cancel().catch(() => undefined);
+      throw new Error("Source Content-Length changed");
+    }
+    const uploadBody = withUploadSignatureValidation(response.body, file, true);
+    const stored = await env.FILES_BUCKET.put(importSession.objectKey, uploadBody, {
+      httpMetadata: { contentType: importSession.mimeType },
+    });
+    if (stored.size !== importSession.sizeBytes) {
+      await env.FILES_BUCKET.delete(importSession.objectKey).catch(() => undefined);
+      throw new Error("Imported object size mismatch");
+    }
+    await env.DB.prepare(
+      "UPDATE url_import_sessions SET status = 'completed', imported_bytes = ?, completed_parts = 1, next_part_number = 2, updated_at = ? WHERE id = ?"
+    )
+      .bind(importSession.sizeBytes, now(), importSession.id)
+      .run();
+    await markStoredFileUploaded(env, pkg, importSession.actorRole as ActorRole, file);
+    return;
+  }
+
+  const partNumber = importSession.nextPartNumber;
+  if (partNumber < 1 || partNumber > importSession.totalParts) {
+    throw new Error("Invalid import part cursor");
+  }
+  const partStream = await fetchImportPartStream(importSession, partNumber);
+  const uploadBody =
+    partNumber === 1 ? withUploadSignatureValidation(partStream, file, true) : partStream;
+
+  const upload = env.FILES_BUCKET.resumeMultipartUpload(
+    importSession.objectKey,
+    importSession.r2UploadId
+  );
+  const uploadedPart = await upload.uploadPart(partNumber, uploadBody);
+  const completedParts = parseJson<Array<{ partNumber: number; etag: string }>>(
+    importSession.completedPartsJson,
+    []
+  ).filter((part) => part.partNumber !== partNumber);
+  completedParts.push({ partNumber: uploadedPart.partNumber, etag: uploadedPart.etag });
+  const completedPartCount = completedParts.length;
+  const importedBytes = Math.min(importSession.sizeBytes, partNumber * importSession.partSizeBytes);
+  const nextPartNumber = partNumber + 1;
+  await env.DB.prepare(
+    "UPDATE url_import_sessions SET completed_parts_json = ?, completed_parts = ?, imported_bytes = ?, next_part_number = ?, attempts = 0, updated_at = ? WHERE id = ?"
+  )
+    .bind(
+      JSON.stringify(completedParts),
+      completedPartCount,
+      importedBytes,
+      nextPartNumber,
+      now(),
+      importSession.id
+    )
+    .run();
+
+  if (nextPartNumber <= importSession.totalParts) {
+    await queueUrlImport(env, importSession.id);
+    return;
+  }
+
+  validateCompletedParts(completedParts, importSession.totalParts);
+  const refreshedUpload = env.FILES_BUCKET.resumeMultipartUpload(
+    importSession.objectKey,
+    importSession.r2UploadId
+  );
+  await refreshedUpload.complete(completedParts.sort((left, right) => left.partNumber - right.partNumber));
+  await assertImportedObjectSize(env, importSession);
+  await env.DB.prepare(
+    "UPDATE url_import_sessions SET status = 'completed', imported_bytes = ?, completed_parts = ?, updated_at = ? WHERE id = ?"
+  )
+    .bind(importSession.sizeBytes, importSession.totalParts, now(), importSession.id)
+    .run();
+  await markStoredFileUploaded(env, pkg, importSession.actorRole as ActorRole, file);
+}
+
 app.get("/api/session", async (c) => {
   return json({ session: await buildSessionResponse(c.env, c.req.raw) });
 });
@@ -1115,6 +1842,11 @@ app.post("/api/auth/request-code", async (c) => {
   }
   const code = randomCode();
   const database = createDb(c.env);
+  await c.env.DB.prepare(
+    "UPDATE auth_codes SET consumed_at = ? WHERE email = ? AND consumed_at IS NULL"
+  )
+    .bind(now(), email)
+    .run();
   await database.insert(dbSchema.authCodes).values({
     id: randomId("code"),
     email,
@@ -1140,12 +1872,16 @@ app.post("/api/auth/verify-code", async (c) => {
   const rows = await database
     .select()
     .from(dbSchema.authCodes)
-    .where(eq(dbSchema.authCodes.email, email))
+    .where(
+      and(
+        eq(dbSchema.authCodes.email, email),
+        isNull(dbSchema.authCodes.consumedAt),
+        sql`${dbSchema.authCodes.expiresAt} > ${now()}`
+      )
+    )
     .orderBy(desc(dbSchema.authCodes.createdAt));
   const codeHash = await sha256Hex(body.code);
-  const activeCode = rows.find(
-    (row) => !row.consumedAt && row.expiresAt > now() && row.codeHash === codeHash
-  );
+  const activeCode = rows.find((row) => row.codeHash === codeHash);
   if (!activeCode) {
     throw new HTTPException(401, { message: "Invalid or expired code" });
   }
@@ -1195,6 +1931,98 @@ app.get("/api/packages", async (c) => {
     packages.map((pkg) => mapPackageSummary(c.env, pkg, new URL(c.req.url).origin))
   );
   return json({ packages: payload });
+});
+
+app.get("/api/inbox", async (c) => {
+  await requireOwner(c.env, c.req.raw);
+  const database = createDb(c.env);
+  const rows = await database
+    .select()
+    .from(dbSchema.files)
+    .where(and(eq(dbSchema.files.actorRole, "recipient"), isNull(dbSchema.files.deletedAt)))
+    .orderBy(desc(dbSchema.files.createdAt));
+  const packageIds = Array.from(new Set(rows.map((file) => file.packageId)));
+  const packages = packageIds.length
+    ? await database
+        .select()
+        .from(dbSchema.packages)
+        .where(inArray(dbSchema.packages.id, packageIds))
+    : [];
+  const packageById = new Map(packages.map((pkg) => [pkg.id, pkg]));
+  const payload = await Promise.all(
+    rows
+      .filter((file) => {
+        const pkg = packageById.get(file.packageId);
+        return pkg && pkg.status !== "deleted";
+      })
+      .slice(0, 100)
+      .map(async (file) => {
+        const pkg = packageById.get(file.packageId) as PackageRow;
+        const archiveEntries = file.fileKind === "archive"
+          ? await database
+              .select()
+              .from(dbSchema.archiveEntries)
+              .where(eq(dbSchema.archiveEntries.parentFileId, file.id))
+              .orderBy(dbSchema.archiveEntries.sortIndex)
+          : [];
+        return {
+          file: {
+            id: file.id,
+            actorRole: file.actorRole as ActorRole,
+            displayName: file.displayName,
+            mimeType: file.mimeType,
+            extension: file.extension,
+            sizeBytes: file.sizeBytes,
+            fileKind: file.fileKind as FileDto["fileKind"],
+            status: file.status as FileDto["status"],
+            previewStatus: file.previewStatus as FileDto["previewStatus"],
+            previewKind: file.previewKind as FileDto["previewKind"],
+            downloadUrl: buildFileDownloadUrl(file.id),
+            shareUrl: null,
+            previewUrl:
+              file.previewKey && file.previewKind === "image"
+                ? buildFilePreviewUrl(file.id)
+                : null,
+            textPreview: file.previewKind === "text" ? mapTextPreview(file.previewMetaJson) : null,
+            archiveEntries: await mapArchiveEntries(c.env, archiveEntries, pkg, file.id),
+            createdAt: file.createdAt,
+          },
+          package: await mapPackageSummary(c.env, pkg, new URL(c.req.url).origin),
+        };
+      })
+  );
+  return json({ files: payload } satisfies InboxResponse);
+});
+
+app.get("/api/activity", async (c) => {
+  await requireOwner(c.env, c.req.raw);
+  const database = createDb(c.env);
+  const events = await database
+    .select()
+    .from(dbSchema.packageEvents)
+    .orderBy(desc(dbSchema.packageEvents.createdAt))
+    .limit(100);
+  const packageIds = Array.from(new Set(events.map((event) => event.packageId)));
+  const packages = packageIds.length
+    ? await database
+        .select()
+        .from(dbSchema.packages)
+        .where(inArray(dbSchema.packages.id, packageIds))
+    : [];
+  const packageById = new Map(packages.map((pkg) => [pkg.id, pkg]));
+  return json({
+    events: events
+      .filter((event) => packageById.get(event.packageId)?.status !== "deleted")
+      .map((event) => ({
+        id: event.id,
+        packageId: event.packageId,
+        packageTitle: packageById.get(event.packageId)?.title ?? "Deleted package",
+        actorRole: event.actorRole as ActorRole | null,
+        eventType: event.eventType,
+        payload: parseJson<Record<string, unknown>>(event.payloadJson, {}),
+        createdAt: event.createdAt,
+      })),
+  } satisfies ActivityResponse);
 });
 
 app.post("/api/packages", async (c) => {
@@ -1278,6 +2106,53 @@ app.post("/api/packages/:packageId/rotate-link", async (c) => {
   });
 });
 
+app.delete("/api/packages/:packageId", async (c) => {
+  await requireOwner(c.env, c.req.raw);
+  const pkg = await getPackageById(c.env, c.req.param("packageId"));
+  if (!pkg || pkg.status === "deleted") {
+    throw new HTTPException(404, { message: "Package not found" });
+  }
+  const database = createDb(c.env);
+  const files = await database
+    .select()
+    .from(dbSchema.files)
+    .where(and(eq(dbSchema.files.packageId, pkg.id), isNull(dbSchema.files.deletedAt)));
+  const keysToDelete: string[] = [];
+  for (const file of files) {
+    const archiveEntries = await database
+      .select()
+      .from(dbSchema.archiveEntries)
+      .where(eq(dbSchema.archiveEntries.parentFileId, file.id));
+    keysToDelete.push(file.objectKey);
+    if (file.previewKey) {
+      keysToDelete.push(file.previewKey);
+    }
+    for (const entry of archiveEntries) {
+      if (entry.previewKey) {
+        keysToDelete.push(entry.previewKey);
+      }
+    }
+  }
+  for (let index = 0; index < keysToDelete.length; index += 1000) {
+    await c.env.FILES_BUCKET.delete(keysToDelete.slice(index, index + 1000));
+  }
+  await c.env.DB.prepare("DELETE FROM archive_entries WHERE parent_file_id IN (SELECT id FROM files WHERE package_id = ?)")
+    .bind(pkg.id)
+    .run();
+  await c.env.DB.prepare(
+    "UPDATE files SET status = 'deleted', deleted_at = ?, updated_at = ? WHERE package_id = ? AND deleted_at IS NULL"
+  )
+    .bind(now(), now(), pkg.id)
+    .run();
+  await c.env.DB.prepare(
+    "UPDATE packages SET status = 'deleted', storage_bytes = 0, top_level_file_count = 0, updated_at = ? WHERE id = ?"
+  )
+    .bind(now(), pkg.id)
+    .run();
+  await insertPackageEvent(c.env, pkg.id, "owner", "package.deleted", {});
+  return json({ ok: true });
+});
+
 app.get("/api/recipient/:recipientToken", async (c) => {
   const pkg = await verifyRecipientToken(c.env, c.req.param("recipientToken"));
   if (!pkg || pkg.status === "deleted") {
@@ -1298,6 +2173,360 @@ app.get("/api/recipient/:recipientToken", async (c) => {
   } satisfies RecipientViewResponse);
 });
 
+app.get("/api/cli/workspaces", async (c) => {
+  requireCliApiRequest(c.env, c.req.raw);
+  const database = createDb(c.env);
+  const packages = await database
+    .select()
+    .from(dbSchema.packages)
+    .where(sql`${dbSchema.packages.status} != 'deleted'`)
+    .orderBy(desc(dbSchema.packages.createdAt));
+  const workspaces = await Promise.all(
+    packages.map(async (pkg) => {
+      const synced = await markPackageExpired(c.env, pkg);
+      return mapPackageSummary(c.env, synced, new URL(c.req.url).origin);
+    })
+  );
+  return json({ workspaces });
+});
+
+app.post("/api/cli/workspaces/:workspaceId/files", async (c) => {
+  requireCliApiRequest(c.env, c.req.raw);
+  const pkg = await getPackageById(c.env, c.req.param("workspaceId"));
+  if (!pkg || pkg.status === "deleted") {
+    throw new HTTPException(404, { message: "Workspace not found" });
+  }
+  const upload = await readCliUploadBody(c.req.raw);
+  const file = await storeCliWorkspaceFile(c.env, pkg, upload, c.executionCtx);
+  return json({
+    file: {
+      id: file.id,
+      workspaceId: file.packageId,
+      displayName: file.displayName,
+      mimeType: file.mimeType,
+      sizeBytes: file.sizeBytes,
+      status: "processing",
+    },
+  });
+});
+
+app.post("/api/cli/workspaces/:workspaceId/import-url", async (c) => {
+  requireCliApiRequest(c.env, c.req.raw);
+  const body = await readJson(c.req.raw, importUrlSchema);
+  const pkg = await getPackageById(c.env, c.req.param("workspaceId"));
+  if (!pkg || pkg.status === "deleted") {
+    throw new HTTPException(404, { message: "Workspace not found" });
+  }
+  const importSession = await createUrlImportSession(
+    c.env,
+    pkg,
+    "owner",
+    body,
+    c.executionCtx
+  );
+  return json({ import: mapUrlImport(importSession) } satisfies UrlImportStartResponse);
+});
+
+app.get("/api/cli/workspaces/:workspaceId/imports", async (c) => {
+  requireCliApiRequest(c.env, c.req.raw);
+  const pkg = await getPackageById(c.env, c.req.param("workspaceId"));
+  if (!pkg || pkg.status === "deleted") {
+    throw new HTTPException(404, { message: "Workspace not found" });
+  }
+  const database = createDb(c.env);
+  const imports = await database
+    .select()
+    .from(dbSchema.urlImportSessions)
+    .where(eq(dbSchema.urlImportSessions.packageId, pkg.id))
+    .orderBy(desc(dbSchema.urlImportSessions.createdAt))
+    .limit(50);
+  return json({ imports: imports.map(mapUrlImport) } satisfies UrlImportsResponse);
+});
+
+app.post("/api/cli/workspaces/:workspaceId/uploads/start", async (c) => {
+  requireCliApiRequest(c.env, c.req.raw);
+  const body = await readJson(c.req.raw, uploadStartSchema);
+  const pkg = await getPackageById(c.env, c.req.param("workspaceId"));
+  if (!pkg || pkg.status === "deleted") {
+    throw new HTTPException(404, { message: "Workspace not found" });
+  }
+  if (pkg.status === "expired") {
+    throw new HTTPException(410, { message: "Package expired" });
+  }
+  if (pkg.status !== "open") {
+    throw new HTTPException(409, { message: "Workspace is read-only" });
+  }
+  if (body.sizeBytes > appEnv(c.env).maxFileBytes) {
+    throw new HTTPException(413, { message: "File exceeds max size" });
+  }
+  if (pkg.storageBytes + body.sizeBytes > appEnv(c.env).maxPackageBytes) {
+    throw new HTTPException(413, { message: "Package exceeds max size" });
+  }
+  if (pkg.topLevelFileCount >= 1000) {
+    throw new HTTPException(409, { message: "Package file limit reached" });
+  }
+
+  const extension = fileExtension(body.fileName);
+  const mimeType = inferMimeType(body.fileName, body.mimeType);
+  const fileId = randomId("file");
+  const objectKey = buildObjectKey(pkg.id, fileId, body.fileName);
+  const totalParts = Math.max(1, Math.ceil(body.sizeBytes / PART_SIZE_BYTES));
+  const uploadMode = body.sizeBytes <= SINGLE_UPLOAD_MAX_BYTES ? "single" : "multipart";
+  let r2UploadId: string | null = null;
+  if (uploadMode === "multipart") {
+    const upload = await c.env.FILES_BUCKET.createMultipartUpload(objectKey, {
+      httpMetadata: { contentType: mimeType },
+    });
+    r2UploadId = upload.uploadId;
+  }
+
+  const current = now();
+  const database = createDb(c.env);
+  await database.insert(dbSchema.files).values({
+    id: fileId,
+    packageId: pkg.id,
+    actorRole: "owner",
+    displayName: body.fileName,
+    objectKey,
+    mimeType,
+    extension,
+    sizeBytes: body.sizeBytes,
+    fileKind: isZipFile(mimeType, extension) ? "archive" : "file",
+    status: "uploading",
+    previewStatus: "none",
+    previewKind: "none",
+    previewKey: null,
+    previewMetaJson: null,
+    deletedAt: null,
+    createdAt: current,
+    updatedAt: current,
+  });
+
+  const uploadSessionId = randomId("upl");
+  await database.insert(dbSchema.uploadSessions).values({
+    id: uploadSessionId,
+    fileId,
+    packageId: pkg.id,
+    actorRole: "owner",
+    objectKey,
+    r2UploadId,
+    partSizeBytes: uploadMode === "single" ? body.sizeBytes : PART_SIZE_BYTES,
+    totalParts,
+    uploadedPartsJson: "[]",
+    uploadMethod: "worker",
+    uploadUrlExpiresAt: null,
+    status: "active",
+    expiresAt: now() + 24 * 60 * 60 * 1000,
+    createdAt: current,
+    updatedAt: current,
+  });
+
+  return json({
+    uploadSessionId,
+    fileId,
+    mode: uploadMode,
+    chunkSize: uploadMode === "single" ? body.sizeBytes : PART_SIZE_BYTES,
+    totalParts,
+  } satisfies UploadStartResponse);
+});
+
+app.post("/api/cli/files/:fileId/public-link", async (c) => {
+  requireCliApiRequest(c.env, c.req.raw);
+  const database = createDb(c.env);
+  const [file] = await database
+    .select()
+    .from(dbSchema.files)
+    .where(eq(dbSchema.files.id, c.req.param("fileId")))
+    .limit(1);
+  if (!file || file.deletedAt) {
+    throw new HTTPException(404, { message: "File not found" });
+  }
+  const pkg = await getPackageById(c.env, file.packageId);
+  if (!pkg || pkg.status === "deleted") {
+    throw new HTTPException(404, { message: "Workspace not found" });
+  }
+  return json({
+    url: await createPublicFileLink(c.env, file, appEnv(c.env).baseUrl),
+  } satisfies FileShareLinkResponse);
+});
+
+async function resolveCliUploadSession(env: Env, uploadSessionId: string) {
+  const database = createDb(env);
+  const session = await getUploadSession(env, uploadSessionId);
+  if (!session) {
+    throw new HTTPException(404, { message: "Upload session not found" });
+  }
+  const [file] = await database
+    .select()
+    .from(dbSchema.files)
+    .where(eq(dbSchema.files.id, session.fileId))
+    .limit(1);
+  if (!file || file.deletedAt) {
+    throw new HTTPException(404, { message: "File not found" });
+  }
+  const pkg = await getPackageById(env, session.packageId);
+  if (!pkg || pkg.status === "deleted") {
+    throw new HTTPException(404, { message: "Workspace not found" });
+  }
+  if (pkg.status === "expired") {
+    throw new HTTPException(410, { message: "Package expired" });
+  }
+  if (pkg.status !== "open") {
+    throw new HTTPException(409, { message: "Workspace is read-only" });
+  }
+  if (session.actorRole !== "owner") {
+    throw new HTTPException(403, { message: "Upload session role mismatch" });
+  }
+  return { session, file, pkg };
+}
+
+app.put("/api/cli/uploads/:uploadSessionId/part/:partNumber", async (c) => {
+  requireCliApiRequest(c.env, c.req.raw);
+  const { session, file } = await resolveCliUploadSession(
+    c.env,
+    c.req.param("uploadSessionId")
+  );
+  if (session.status !== "active") {
+    throw new HTTPException(409, { message: "Upload session not active" });
+  }
+  if (session.uploadMethod !== "worker") {
+    throw new HTTPException(409, { message: "Upload session is not compatible with this version" });
+  }
+  if (session.expiresAt <= now()) {
+    throw new HTTPException(410, { message: "Upload session expired" });
+  }
+
+  const partNumber = Number(c.req.param("partNumber"));
+  if (!Number.isInteger(partNumber) || partNumber < 1 || partNumber > session.totalParts) {
+    throw new HTTPException(400, { message: "Invalid part number" });
+  }
+  const expectedPartSize = expectedLegacyPartSize({
+    fileSizeBytes: file.sizeBytes,
+    partSizeBytes: session.partSizeBytes,
+    totalParts: session.totalParts,
+    partNumber,
+  });
+  const contentLength = c.req.header("content-length");
+  const declaredSize = contentLength ? Number(contentLength) : NaN;
+  if (
+    expectedPartSize === null ||
+    !Number.isInteger(declaredSize) ||
+    declaredSize !== expectedPartSize
+  ) {
+    throw new HTTPException(400, { message: "Invalid part size" });
+  }
+  if (!c.req.raw.body) {
+    throw new HTTPException(400, { message: "Upload body missing" });
+  }
+
+  const uploadedParts = parseJson<Array<{ partNumber: number; etag: string }>>(
+    session.uploadedPartsJson,
+    []
+  );
+  const uploadBody = await readUploadPartBytes(c.req.raw, file, partNumber === 1);
+  if (session.r2UploadId) {
+    const upload = c.env.FILES_BUCKET.resumeMultipartUpload(session.objectKey, session.r2UploadId);
+    let uploadedPart: R2UploadedPart;
+    try {
+      uploadedPart = await upload.uploadPart(partNumber, uploadBody);
+    } catch (error) {
+      if (error instanceof Error && error.message === "Unsupported or mismatched file type") {
+        throw new HTTPException(415, { message: error.message });
+      }
+      throw error;
+    }
+    const nextParts = uploadedParts.filter((part) => part.partNumber !== partNumber);
+    nextParts.push({ partNumber: uploadedPart.partNumber, etag: uploadedPart.etag });
+    await c.env.DB.prepare(
+      "UPDATE upload_sessions SET uploaded_parts_json = ?, updated_at = ? WHERE id = ?"
+    )
+      .bind(JSON.stringify(nextParts), now(), session.id)
+      .run();
+  } else {
+    if (partNumber !== 1) {
+      throw new HTTPException(400, { message: "Single-part uploads only accept part 1" });
+    }
+    try {
+      await c.env.FILES_BUCKET.put(session.objectKey, uploadBody, {
+        httpMetadata: { contentType: file.mimeType },
+      });
+    } catch (error) {
+      if (error instanceof Error && error.message === "Unsupported or mismatched file type") {
+        throw new HTTPException(415, { message: error.message });
+      }
+      throw error;
+    }
+    await c.env.DB.prepare(
+      "UPDATE upload_sessions SET uploaded_parts_json = ?, updated_at = ? WHERE id = ?"
+    )
+      .bind(JSON.stringify([{ partNumber: 1, etag: "single" }]), now(), session.id)
+      .run();
+  }
+  return json({ ok: true });
+});
+
+app.post("/api/cli/uploads/:uploadSessionId/complete", async (c) => {
+  requireCliApiRequest(c.env, c.req.raw);
+  const { session, file, pkg } = await resolveCliUploadSession(
+    c.env,
+    c.req.param("uploadSessionId")
+  );
+  if (session.status !== "active") {
+    throw new HTTPException(409, { message: "Upload session already completed" });
+  }
+  if (session.expiresAt <= now()) {
+    await markUploadFailedAndDeleteObject(c.env, session, file, "expired", "deleted");
+    throw new HTTPException(410, { message: "Upload session expired" });
+  }
+  if (session.uploadMethod !== "worker") {
+    await markUploadFailedAndDeleteObject(c.env, session, file, "failed", "deleted");
+    throw new HTTPException(409, { message: "Upload session is not compatible with this version" });
+  }
+
+  const uploadedParts = parseJson<Array<{ partNumber: number; etag: string }>>(
+    session.uploadedPartsJson,
+    []
+  );
+  if (session.r2UploadId) {
+    if (uploadedParts.length === 0) {
+      throw new HTTPException(400, { message: "No uploaded parts" });
+    }
+    validateCompletedParts(uploadedParts, session.totalParts);
+    const upload = c.env.FILES_BUCKET.resumeMultipartUpload(session.objectKey, session.r2UploadId);
+    await upload.complete(uploadedParts.sort((left, right) => left.partNumber - right.partNumber));
+    await assertUploadedObjectSize(c.env, session, file);
+  } else {
+    await assertUploadedObjectSize(c.env, session, file);
+  }
+
+  await c.env.DB.prepare(
+    "UPDATE upload_sessions SET status = 'completed', updated_at = ? WHERE id = ?"
+  )
+    .bind(now(), session.id)
+    .run();
+  await markStoredFileUploaded(c.env, pkg, "owner", file, c.executionCtx);
+  return json({ ok: true, fileId: file.id });
+});
+
+app.delete("/api/cli/uploads/:uploadSessionId", async (c) => {
+  requireCliApiRequest(c.env, c.req.raw);
+  const { session, file } = await resolveCliUploadSession(
+    c.env,
+    c.req.param("uploadSessionId")
+  );
+  if (session.status !== "active") {
+    return json({ ok: true });
+  }
+  if (session.r2UploadId) {
+    const upload = c.env.FILES_BUCKET.resumeMultipartUpload(session.objectKey, session.r2UploadId);
+    await upload.abort().catch((error) => {
+      console.warn("cli multipart abort failed", { uploadSessionId: session.id, error });
+    });
+  }
+  await markUploadFailedAndDeleteObject(c.env, session, file, "aborted", "deleted");
+  return json({ ok: true });
+});
+
 app.post("/api/packages/:packageId/uploads/start", async (c) => {
   const body = await readJson(c.req.raw, uploadStartSchema);
   const access = await resolveWritablePackageAccess(
@@ -1305,6 +2534,10 @@ app.post("/api/packages/:packageId/uploads/start", async (c) => {
     c.req.raw,
     c.req.param("packageId"),
     body.recipientToken ?? null
+  );
+  await requestRateLimit(
+    c.env.PUBLIC_UPLOAD_RATE_LIMIT,
+    `${getIp(c.req.raw)}:upload-start:${access.pkg.id}:${access.actorRole}`
   );
   if (body.sizeBytes > appEnv(c.env).maxFileBytes) {
     throw new HTTPException(413, { message: "File exceeds max size" });
@@ -1359,6 +2592,8 @@ app.post("/api/packages/:packageId/uploads/start", async (c) => {
     partSizeBytes: uploadMode === "single" ? body.sizeBytes : PART_SIZE_BYTES,
     totalParts,
     uploadedPartsJson: "[]",
+    uploadMethod: "worker",
+    uploadUrlExpiresAt: null,
     status: "active",
     expiresAt: now() + 24 * 60 * 60 * 1000,
     createdAt: now(),
@@ -1373,6 +2608,41 @@ app.post("/api/packages/:packageId/uploads/start", async (c) => {
   } satisfies UploadStartResponse);
 });
 
+app.post("/api/packages/:packageId/import-url", async (c) => {
+  const owner = await requireOwner(c.env, c.req.raw);
+  void owner;
+  const body = await readJson(c.req.raw, importUrlSchema);
+  const pkg = await getPackageById(c.env, c.req.param("packageId"));
+  if (!pkg || pkg.status === "deleted") {
+    throw new HTTPException(404, { message: "Package not found" });
+  }
+  const importSession = await createUrlImportSession(
+    c.env,
+    pkg,
+    "owner",
+    body,
+    c.executionCtx
+  );
+  return json({ import: mapUrlImport(importSession) } satisfies UrlImportStartResponse);
+});
+
+app.get("/api/packages/:packageId/imports", async (c) => {
+  const owner = await requireOwner(c.env, c.req.raw);
+  void owner;
+  const pkg = await getPackageById(c.env, c.req.param("packageId"));
+  if (!pkg || pkg.status === "deleted") {
+    throw new HTTPException(404, { message: "Package not found" });
+  }
+  const database = createDb(c.env);
+  const imports = await database
+    .select()
+    .from(dbSchema.urlImportSessions)
+    .where(eq(dbSchema.urlImportSessions.packageId, pkg.id))
+    .orderBy(desc(dbSchema.urlImportSessions.createdAt))
+    .limit(50);
+  return json({ imports: imports.map(mapUrlImport) } satisfies UrlImportsResponse);
+});
+
 app.put("/api/uploads/:uploadSessionId/part/:partNumber", async (c) => {
   const recipientToken = parseRecipientToken(c.req.raw);
   const { session, file } = await resolveUploadSessionAccess(
@@ -1384,22 +2654,50 @@ app.put("/api/uploads/:uploadSessionId/part/:partNumber", async (c) => {
   if (session.status !== "active") {
     throw new HTTPException(409, { message: "Upload session not active" });
   }
+  if (session.uploadMethod !== "worker") {
+    throw new HTTPException(409, { message: "Upload session is not compatible with this version" });
+  }
+  if (session.expiresAt <= now()) {
+    throw new HTTPException(410, { message: "Upload session expired" });
+  }
   const partNumber = Number(c.req.param("partNumber"));
-  if (!Number.isInteger(partNumber) || partNumber < 1) {
+  if (!Number.isInteger(partNumber) || partNumber < 1 || partNumber > session.totalParts) {
     throw new HTTPException(400, { message: "Invalid part number" });
   }
-  const buffer = new Uint8Array(await c.req.raw.arrayBuffer());
-  const signature = sniffSignature(buffer);
-  if (!isValidUploadType(file.displayName, file.mimeType, signature)) {
-    throw new HTTPException(415, { message: "Unsupported or mismatched file type" });
+  const expectedPartSize = expectedLegacyPartSize({
+    fileSizeBytes: file.sizeBytes,
+    partSizeBytes: session.partSizeBytes,
+    totalParts: session.totalParts,
+    partNumber,
+  });
+  const contentLength = c.req.header("content-length");
+  const declaredSize = contentLength ? Number(contentLength) : NaN;
+  if (
+    expectedPartSize === null ||
+    !Number.isInteger(declaredSize) ||
+    declaredSize !== expectedPartSize
+  ) {
+    throw new HTTPException(400, { message: "Invalid part size" });
   }
   const uploadedParts = parseJson<Array<{ partNumber: number; etag: string }>>(
     session.uploadedPartsJson,
     []
   );
+  if (!c.req.raw.body) {
+    throw new HTTPException(400, { message: "Upload body missing" });
+  }
+  const uploadBody = await readUploadPartBytes(c.req.raw, file, partNumber === 1);
   if (session.r2UploadId) {
     const upload = c.env.FILES_BUCKET.resumeMultipartUpload(session.objectKey, session.r2UploadId);
-    const uploadedPart = await upload.uploadPart(partNumber, buffer);
+    let uploadedPart: R2UploadedPart;
+    try {
+      uploadedPart = await upload.uploadPart(partNumber, uploadBody);
+    } catch (error) {
+      if (error instanceof Error && error.message === "Unsupported or mismatched file type") {
+        throw new HTTPException(415, { message: error.message });
+      }
+      throw error;
+    }
     const nextParts = uploadedParts.filter((part) => part.partNumber !== partNumber);
     nextParts.push({ partNumber: uploadedPart.partNumber, etag: uploadedPart.etag });
     await c.env.DB.prepare(
@@ -1411,9 +2709,16 @@ app.put("/api/uploads/:uploadSessionId/part/:partNumber", async (c) => {
     if (partNumber !== 1) {
       throw new HTTPException(400, { message: "Single-part uploads only accept part 1" });
     }
-    await c.env.FILES_BUCKET.put(session.objectKey, buffer, {
-      httpMetadata: { contentType: file.mimeType },
-    });
+    try {
+      await c.env.FILES_BUCKET.put(session.objectKey, uploadBody, {
+        httpMetadata: { contentType: file.mimeType },
+      });
+    } catch (error) {
+      if (error instanceof Error && error.message === "Unsupported or mismatched file type") {
+        throw new HTTPException(415, { message: error.message });
+      }
+      throw error;
+    }
     await c.env.DB.prepare(
       "UPDATE upload_sessions SET uploaded_parts_json = ?, updated_at = ? WHERE id = ?"
     )
@@ -1423,6 +2728,160 @@ app.put("/api/uploads/:uploadSessionId/part/:partNumber", async (c) => {
   return json({ ok: true });
 });
 
+async function markUploadFailedAndDeleteObject(
+  env: Env,
+  session: UploadSessionRow,
+  file: FileRow,
+  status = "failed",
+  fileStatus: "failed" | "deleted" = "failed"
+) {
+  await env.FILES_BUCKET.delete(session.objectKey).catch(() => undefined);
+  await env.DB.prepare(
+    "UPDATE upload_sessions SET status = ?, updated_at = ? WHERE id = ?"
+  )
+    .bind(status, now(), session.id)
+    .run();
+  if (fileStatus === "deleted") {
+    await env.DB.prepare(
+      "UPDATE files SET status = 'deleted', preview_status = 'failed', deleted_at = ?, updated_at = ? WHERE id = ?"
+    )
+      .bind(now(), now(), file.id)
+      .run();
+  } else {
+    await env.DB.prepare(
+      "UPDATE files SET status = 'failed', preview_status = 'failed', updated_at = ? WHERE id = ?"
+    )
+      .bind(now(), file.id)
+      .run();
+  }
+}
+
+async function assertUploadedObjectSize(env: Env, session: UploadSessionRow, file: FileRow) {
+  const object = await env.FILES_BUCKET.head(session.objectKey);
+  if (!object) {
+    throw new HTTPException(400, { message: "Upload data missing" });
+  }
+  if (object.size !== file.sizeBytes) {
+    await markUploadFailedAndDeleteObject(env, session, file);
+    throw new HTTPException(400, { message: "Uploaded object size mismatch" });
+  }
+}
+
+async function markStoredFileUploaded(
+  env: Env,
+  pkg: PackageRow,
+  actorRole: ActorRole,
+  file: FileRow,
+  executionCtx?: { waitUntil(promise: Promise<unknown>): void }
+) {
+  await env.DB.prepare(
+    "UPDATE files SET status = 'processing', preview_status = 'queued', updated_at = ? WHERE id = ?"
+  )
+    .bind(now(), file.id)
+    .run();
+  await env.DB.prepare(
+    "UPDATE packages SET storage_bytes = storage_bytes + ?, top_level_file_count = top_level_file_count + 1, updated_at = ? WHERE id = ?"
+  )
+    .bind(file.sizeBytes, now(), pkg.id)
+    .run();
+  await insertPackageEvent(env, pkg.id, actorRole, "file.uploaded", {
+    fileId: file.id,
+    fileName: file.displayName,
+    sizeBytes: file.sizeBytes,
+  });
+  await queuePreview(env, file.id, executionCtx);
+}
+
+async function storeCliWorkspaceFile(
+  env: Env,
+  pkg: PackageRow,
+  upload: CliUploadBody,
+  executionCtx?: { waitUntil(promise: Promise<unknown>): void }
+) {
+  if (pkg.status === "expired") {
+    throw new HTTPException(410, { message: "Package expired" });
+  }
+  if (pkg.status !== "open") {
+    throw new HTTPException(409, { message: "Workspace is read-only" });
+  }
+  if (upload.sizeBytes > appEnv(env).maxFileBytes) {
+    throw new HTTPException(413, { message: "File exceeds max size" });
+  }
+  if (pkg.storageBytes + upload.sizeBytes > appEnv(env).maxPackageBytes) {
+    throw new HTTPException(413, { message: "Package exceeds max size" });
+  }
+  if (pkg.topLevelFileCount >= 1000) {
+    throw new HTTPException(409, { message: "Package file limit reached" });
+  }
+
+  const extension = fileExtension(upload.fileName);
+  const mimeType = inferMimeType(upload.fileName, upload.mimeType);
+  const fileId = randomId("file");
+  const objectKey = buildObjectKey(pkg.id, fileId, upload.fileName);
+  const current = now();
+  const file: FileRow = {
+    id: fileId,
+    packageId: pkg.id,
+    actorRole: "owner",
+    displayName: upload.fileName,
+    objectKey,
+    mimeType,
+    extension,
+    sizeBytes: upload.sizeBytes,
+    fileKind: isZipFile(mimeType, extension) ? "archive" : "file",
+    status: "uploading",
+    previewStatus: "none",
+    previewKind: "none",
+    previewKey: null,
+    previewMetaJson: null,
+    deletedAt: null,
+    createdAt: current,
+    updatedAt: current,
+  };
+
+  const database = createDb(env);
+  await database.insert(dbSchema.files).values(file);
+  try {
+    const uploadBody =
+      upload.body instanceof Blob
+        ? upload.body
+        : withUploadSignatureValidation(upload.body, file, true);
+    if (upload.body instanceof Blob) {
+      await validateBlobUploadSignature(upload.body, file);
+    }
+    const stored = await env.FILES_BUCKET.put(
+      objectKey,
+      uploadBody,
+      {
+        httpMetadata: { contentType: mimeType },
+      }
+    );
+    if (stored.size !== upload.sizeBytes) {
+      await env.FILES_BUCKET.delete(objectKey).catch(() => undefined);
+      await env.DB.prepare(
+        "UPDATE files SET status = 'deleted', preview_status = 'failed', deleted_at = ?, updated_at = ? WHERE id = ?"
+      )
+        .bind(now(), now(), file.id)
+        .run();
+      throw new HTTPException(400, { message: "Uploaded object size mismatch" });
+    }
+  } catch (error) {
+    await env.FILES_BUCKET.delete(objectKey).catch(() => undefined);
+    await env.DB.prepare(
+      "UPDATE files SET status = 'deleted', preview_status = 'failed', deleted_at = ?, updated_at = ? WHERE id = ?"
+    )
+      .bind(now(), now(), file.id)
+      .run();
+    if (error instanceof Error && error.message === "Unsupported or mismatched file type") {
+      throw new HTTPException(415, { message: error.message });
+    }
+    throw error;
+  }
+
+  await markStoredFileUploaded(env, pkg, "owner", file, executionCtx);
+  return file;
+}
+
 app.post("/api/uploads/:uploadSessionId/complete", async (c) => {
   const body = await readJson(c.req.raw, uploadCompleteSchema);
   const { session, file, access } = await resolveUploadSessionAccess(
@@ -1431,47 +2890,64 @@ app.post("/api/uploads/:uploadSessionId/complete", async (c) => {
     c.req.param("uploadSessionId"),
     body.recipientToken ?? null
   );
+  await requestRateLimit(
+    c.env.PUBLIC_UPLOAD_RATE_LIMIT,
+    `${getIp(c.req.raw)}:upload-complete:${access.pkg.id}:${access.actorRole}`
+  );
   if (session.status !== "active") {
     throw new HTTPException(409, { message: "Upload session already completed" });
+  }
+  if (session.expiresAt <= now()) {
+    await markUploadFailedAndDeleteObject(c.env, session, file, "expired", "deleted");
+    throw new HTTPException(410, { message: "Upload session expired" });
   }
   const uploadedParts = parseJson<Array<{ partNumber: number; etag: string }>>(
     session.uploadedPartsJson,
     []
   );
+  if (session.uploadMethod !== "worker") {
+    await markUploadFailedAndDeleteObject(c.env, session, file, "failed", "deleted");
+    throw new HTTPException(409, { message: "Upload session is not compatible with this version" });
+  }
   if (session.r2UploadId) {
     if (uploadedParts.length === 0) {
       throw new HTTPException(400, { message: "No uploaded parts" });
     }
+    validateCompletedParts(uploadedParts, session.totalParts);
     const upload = c.env.FILES_BUCKET.resumeMultipartUpload(session.objectKey, session.r2UploadId);
     await upload.complete(uploadedParts.sort((left, right) => left.partNumber - right.partNumber));
+    await assertUploadedObjectSize(c.env, session, file);
   } else {
-    const object = await c.env.FILES_BUCKET.head(session.objectKey);
-    if (!object) {
-      throw new HTTPException(400, { message: "Upload data missing" });
-    }
+    await assertUploadedObjectSize(c.env, session, file);
   }
   await c.env.DB.prepare(
     "UPDATE upload_sessions SET status = 'completed', updated_at = ? WHERE id = ?"
   )
     .bind(now(), session.id)
     .run();
-  await c.env.DB.prepare(
-    "UPDATE files SET status = 'processing', preview_status = 'queued', updated_at = ? WHERE id = ?"
-  )
-    .bind(now(), file.id)
-    .run();
-  await c.env.DB.prepare(
-    "UPDATE packages SET storage_bytes = storage_bytes + ?, top_level_file_count = top_level_file_count + 1, updated_at = ? WHERE id = ?"
-  )
-    .bind(file.sizeBytes, now(), access.pkg.id)
-    .run();
-  await insertPackageEvent(c.env, access.pkg.id, access.actorRole, "file.uploaded", {
-    fileId: file.id,
-    fileName: file.displayName,
-    sizeBytes: file.sizeBytes,
-  });
-  await queuePreview(c.env, file.id, c.executionCtx);
+  await markStoredFileUploaded(c.env, access.pkg, access.actorRole, file, c.executionCtx);
   return json({ ok: true, fileId: file.id });
+});
+
+app.delete("/api/uploads/:uploadSessionId", async (c) => {
+  const recipientToken = parseRecipientToken(c.req.raw);
+  const { session, file } = await resolveUploadSessionAccess(
+    c.env,
+    c.req.raw,
+    c.req.param("uploadSessionId"),
+    recipientToken
+  );
+  if (session.status !== "active") {
+    return json({ ok: true });
+  }
+  if (session.r2UploadId) {
+    const upload = c.env.FILES_BUCKET.resumeMultipartUpload(session.objectKey, session.r2UploadId);
+    await upload.abort().catch((error) => {
+      console.warn("multipart abort failed", { uploadSessionId: session.id, error });
+    });
+  }
+  await markUploadFailedAndDeleteObject(c.env, session, file, "aborted", "deleted");
+  return json({ ok: true });
 });
 
 app.delete("/api/files/:fileId", async (c) => {
@@ -1527,6 +3003,61 @@ app.get("/api/files/:fileId/download", async (c) => {
       "content-type": object.httpMetadata?.contentType || file.mimeType,
       "content-length": String(file.sizeBytes),
       "content-disposition": `attachment; filename="${safeObjectName(file.displayName)}"`,
+    },
+  });
+});
+
+app.post("/api/files/:fileId/share-link", async (c) => {
+  const database = createDb(c.env);
+  const [file] = await database
+    .select()
+    .from(dbSchema.files)
+    .where(eq(dbSchema.files.id, c.req.param("fileId")))
+    .limit(1);
+  if (!file || file.deletedAt) {
+    throw new HTTPException(404, { message: "File not found" });
+  }
+  await resolvePackageAccess(c.env, c.req.raw, file.packageId, parseRecipientToken(c.req.raw));
+  return c.json({
+    url: await createPublicFileLink(c.env, file, appEnv(c.env).baseUrl),
+  } satisfies FileShareLinkResponse);
+});
+
+app.get("/f/:shareToken", async (c) => {
+  const payload = await verifyFileShareToken(
+    appEnv(c.env).tokenSigningSecret,
+    c.req.param("shareToken")
+  );
+  if (!payload) {
+    throw new HTTPException(401, { message: "Invalid or expired share link" });
+  }
+  const database = createDb(c.env);
+  const [file] = await database
+    .select()
+    .from(dbSchema.files)
+    .where(eq(dbSchema.files.id, payload.fileId))
+    .limit(1);
+  if (!file || file.deletedAt || file.packageId !== payload.packageId) {
+    throw new HTTPException(404, { message: "File not found" });
+  }
+  const [pkg] = await database
+    .select()
+    .from(dbSchema.packages)
+    .where(eq(dbSchema.packages.id, payload.packageId))
+    .limit(1);
+  if (!pkg || pkg.status === "deleted") {
+    throw new HTTPException(404, { message: "Package not found" });
+  }
+  const object = await c.env.FILES_BUCKET.get(file.objectKey);
+  if (!object?.body) {
+    throw new HTTPException(404, { message: "File body missing" });
+  }
+  return new Response(object.body, {
+    headers: {
+      "content-type": object.httpMetadata?.contentType || file.mimeType,
+      "content-length": String(file.sizeBytes),
+      "content-disposition": `attachment; filename="${safeObjectName(file.displayName)}"`,
+      "cache-control": "private, no-store",
     },
   });
 });
@@ -1596,6 +3127,10 @@ function shouldServeSpa(pathname: string) {
   return (
     pathname === "/" ||
     pathname === "/login" ||
+    pathname === "/docs" ||
+    pathname === "/changelog" ||
+    pathname === "/status" ||
+    pathname === "/security" ||
     pathname === "/app" ||
     pathname.startsWith("/app/") ||
     pathname.startsWith("/u/")
@@ -1645,6 +3180,73 @@ async function expirePackages(env: Env) {
   }
 }
 
+async function expireUploadSessions(env: Env) {
+  const current = now();
+  const rows = await env.DB.prepare(
+    "SELECT id FROM upload_sessions WHERE status = 'active' AND expires_at <= ? LIMIT 100"
+  )
+    .bind(current)
+    .all<{ id: string }>();
+  const uploadSessionIds = rows.results?.map((row) => row.id) ?? [];
+  if (!uploadSessionIds.length) {
+    return;
+  }
+  const database = createDb(env);
+  for (const uploadSessionId of uploadSessionIds) {
+    const [session] = await database
+      .select()
+      .from(dbSchema.uploadSessions)
+      .where(eq(dbSchema.uploadSessions.id, uploadSessionId))
+      .limit(1);
+    if (!session || session.status !== "active") {
+      continue;
+    }
+    const [file] = await database
+      .select()
+      .from(dbSchema.files)
+      .where(eq(dbSchema.files.id, session.fileId))
+      .limit(1);
+    if (!file) {
+      await env.DB.prepare("UPDATE upload_sessions SET status = 'expired', updated_at = ? WHERE id = ?")
+        .bind(current, session.id)
+        .run();
+      continue;
+    }
+    if (session.r2UploadId) {
+      const upload = env.FILES_BUCKET.resumeMultipartUpload(session.objectKey, session.r2UploadId);
+      await upload.abort().catch((error) => {
+        console.warn("expired multipart abort failed", {
+          uploadSessionId: session.id,
+          error,
+        });
+      });
+    }
+    await markUploadFailedAndDeleteObject(env, session, file, "expired", "deleted");
+  }
+}
+
+async function expireUrlImportSessions(env: Env) {
+  const current = now();
+  const database = createDb(env);
+  const imports = await database
+    .select()
+    .from(dbSchema.urlImportSessions)
+    .where(
+      and(
+        sql`${dbSchema.urlImportSessions.status} IN ('queued', 'importing')`,
+        sql`${dbSchema.urlImportSessions.expiresAt} <= ${current}`
+      )
+    )
+    .limit(100);
+  for (const importSession of imports) {
+    await markUrlImportFailed(env, importSession, {
+      status: "expired",
+      errorCode: "expired",
+      errorMessage: "URL import session expired",
+    });
+  }
+}
+
 export default {
   async fetch(request: Request, env: Env, executionCtx: ExecutionContext) {
     const canonicalBaseUrl = appEnv(env).baseUrl;
@@ -1665,7 +3267,12 @@ export default {
   async queue(batch: MessageBatch<unknown>, env: Env) {
     for (const message of batch.messages) {
       try {
-        const payload = message.body as { fileId?: string };
+        const payload = message.body as { fileId?: string; importSessionId?: string };
+        if (payload.importSessionId) {
+          await processUrlImportJob(env, payload.importSessionId);
+          message.ack();
+          continue;
+        }
         if (!payload.fileId) {
           message.ack();
           continue;
@@ -1673,12 +3280,24 @@ export default {
         await processPreviewJob(env, payload.fileId);
         message.ack();
       } catch (error) {
-        console.error("queue preview failure", { error });
+        const payload = message.body as { importSessionId?: string };
+        console.error("queue failure", { error });
+        if (payload.importSessionId) {
+          const action = await recordUrlImportAttempt(env, payload.importSessionId, error);
+          if (action === "failed") {
+            message.ack();
+            continue;
+          }
+          message.retry({ delaySeconds: 60 });
+          continue;
+        }
         message.retry();
       }
     }
   },
   async scheduled(_controller: ScheduledController, env: Env) {
     await expirePackages(env);
+    await expireUploadSessions(env);
+    await expireUrlImportSessions(env);
   },
 } satisfies ExportedHandler<Env>;

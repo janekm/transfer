@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>03 · Console — JTransfer prototype</title>
+<style>
+  :root{
+    --bg:#0b0c0e; --panel:#111317; --panel2:#0f1114; --line:#1c1f26; --line2:#262a33;
+    --text:#c9ccd2; --muted:#6b7280; --faint:#4b5563; --hi:#f4f5f7;
+    --green:#4ade80; --amber:#f5a524; --red:#f87171; --blue:#60a5fa; --violet:#a78bfa; --cyan:#22d3ee;
+  }
+  *{box-sizing:border-box;} html,body{margin:0;height:100%;}
+  body{background:var(--bg); color:var(--text);
+    font:13px/1.4 "JetBrains Mono", ui-monospace, "SF Mono", monospace; -webkit-font-smoothing:antialiased;}
+  .app{display:grid; grid-template-columns:208px 1fr; height:100vh;}
+
+  .side{border-right:1px solid var(--line); background:var(--panel2); display:flex; flex-direction:column;}
+  .brand{padding:14px 16px; font-weight:700; color:var(--hi); letter-spacing:.02em; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:8px;}
+  .brand .b{color:var(--green);}
+  .nav{padding:8px;}
+  .nav h6{font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--faint); margin:12px 10px 6px;}
+  .nav a{display:flex; align-items:center; gap:8px; padding:5px 10px; border-radius:5px; color:var(--text); text-decoration:none; cursor:pointer; font-size:12.5px;}
+  .nav a:hover{background:var(--line);}
+  .nav a.on{background:rgba(96,165,250,.12); color:var(--blue);}
+  .nav a .ct{margin-left:auto;color:var(--faint);}
+  .disk{margin:auto 12px 14px; border:1px solid var(--line2); border-radius:6px; padding:10px;}
+  .disk .lab{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);}
+  .disk .lab b{color:var(--hi);}
+  .bar{height:5px;background:var(--line2);border-radius:99px;margin-top:7px;overflow:hidden;}
+  .bar i{display:block;height:100%;width:34%;background:var(--green);border-radius:99px;}
+
+  .main{display:flex;flex-direction:column;min-width:0;}
+  .top{height:46px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:14px; padding:0 16px; background:var(--panel);}
+  .path{color:var(--muted);} .path .p{color:var(--hi);} .path .s{color:var(--faint);}
+  .tabs{display:flex;gap:2px;margin-left:8px;}
+  .tab{padding:5px 11px; border-radius:5px; cursor:pointer; font-size:12px; color:var(--muted);}
+  .tab:hover{color:var(--text);}
+  .tab.on{background:var(--line); color:var(--hi);}
+  .prompt{margin-left:auto; display:flex; align-items:center; gap:7px; border:1px solid var(--line2); border-radius:6px; padding:5px 10px; background:var(--bg); width:230px;}
+  .prompt .gt{color:var(--green);} .prompt input{background:transparent;border:0;outline:0;color:var(--hi);font:inherit;font-size:12.5px;width:100%;}
+  .new{border:1px solid var(--line2); background:transparent; color:var(--hi); border-radius:6px; padding:5px 11px; font:600 12px inherit; cursor:pointer; font-family:inherit;}
+  .new:hover{border-color:var(--green); color:var(--green);}
+
+  .headrow{display:grid; grid-template-columns:34px 1fr 70px 90px 110px 90px 96px 64px; gap:0; padding:0 16px; height:32px; align-items:center; border-bottom:1px solid var(--line2); color:var(--faint); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; background:var(--panel);}
+  .headrow div{cursor:pointer; user-select:none;} .headrow div:hover{color:var(--text);}
+  .headrow .r{text-align:right;} .headrow .on{color:var(--hi);}
+  .headrow .on .arr{color:var(--green);}
+  .arr{margin-left:3px;}
+
+  .scroll{flex:1; overflow:auto;}
+  .rrow{display:grid; grid-template-columns:34px 1fr 70px 90px 110px 90px 96px 64px; gap:0; padding:0 16px; height:30px; align-items:center; border-bottom:1px solid var(--line); cursor:pointer; font-size:12.5px;}
+  .rrow:hover{background:rgba(96,165,250,.06);}
+  .rrow.sel{background:rgba(96,165,250,.12); box-shadow: inset 2px 0 0 var(--blue);}
+  .rrow.sel .nm{color:var(--hi);}
+  .rrow .idx{color:var(--faint);} .rrow .r{text-align:right;} .rrow .nm{color:var(--text); overflow:hidden;text-overflow:ellipsis;white-space:nowrap; display:flex; align-items:center; gap:9px;}
+  .rrow .nm .gi{width:16px;height:16px;border-radius:3px;display:grid;place-items:center;font-size:9px;font-weight:700;color:#fff;flex:0 0 auto;}
+  .tag{font-size:11px; padding:1px 7px; border-radius:3px; white-space:nowrap;}
+  .tag.open{color:var(--green); background:rgba(74,222,128,.1);}
+  .tag.arch{color:var(--muted); background:var(--line);}
+  .tag.exp{color:var(--red); background:rgba(248,113,113,.1);}
+  .tag.warn{color:var(--amber); background:rgba(245,165,36,.1);}
+  .cl{opacity:0; color:var(--muted); font-size:11px; text-decoration:underline; cursor:pointer;}
+  .cl:hover{color:var(--green);}
+  .rrow:hover .cl, .rrow.sel .cl{opacity:1;}
+
+  .keys{border-top:1px solid var(--line); background:var(--panel); padding:7px 16px; display:flex; gap:18px; font-size:11.5px; color:var(--muted);}
+  .keys b{color:var(--hi); background:var(--line2); border-radius:3px; padding:1px 6px; margin-right:5px; font-weight:600;}
+  .status{margin-left:auto; color:var(--green);}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><span class="b">▸</span> jtransfer</div>
+    <nav class="nav" id="nav">
+      <h6>filter</h6>
+      <a data-filter="all" class="on">all<span class="ct">14</span></a>
+      <a data-filter="open">active<span class="ct">3</span></a>
+      <a data-filter="archived">archived<span class="ct">11</span></a>
+      <a data-filter="large">≥500MB<span class="ct">5</span></a>
+      <h6>scope</h6>
+      <a>shared</a><a>starred</a><a>trash</a>
+    </nav>
+    <div class="disk">
+      <div class="lab"><span>/storage</span><b>17.1/50G</b></div>
+      <div class="bar"><i></i></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="top">
+      <div class="path"><span class="p">~</span><span class="s">/</span><span class="p">packages</span><span class="s">/</span><span class="p">all</span></div>
+      <div class="tabs" id="tabs">
+        <div class="tab on" data-f="all">all</div>
+        <div class="tab" data-f="open">active</div>
+        <div class="tab" data-f="archived">archived</div>
+      </div>
+      <div class="prompt"><span class="gt">&gt;</span><input id="q" placeholder="grep packages…" /></div>
+      <button class="new">+ new</button>
+    </div>
+
+    <div class="headrow" id="head">
+      <div class="r">#</div>
+      <div data-k="title" class="on">name<span class="arr">▾</span></div>
+      <div data-k="items" class="r">items<span class="arr"></span></div>
+      <div data-k="size" class="r">size<span class="arr"></span></div>
+      <div data-k="status">status<span class="arr"></span></div>
+      <div data-k="created" class="r">created<span class="arr"></span></div>
+      <div data-k="expires" class="r">expires<span class="arr"></span></div>
+      <div class="r">link</div>
+    </div>
+
+    <div class="scroll" id="rows"></div>
+
+    <div class="keys">
+      <span><b>j</b><b>k</b>move</span>
+      <span><b>↵</b>open</span>
+      <span><b>c</b>copy link</span>
+      <span><b>/</b>search</span>
+      <span><b>x</b>select</span>
+      <span class="status" id="status">ready</span>
+    </div>
+  </main>
+</div>
+
+<script src="data.js"></script>
+<script>
+  var state={filter:"all", sort:"title", dir:1, sel:null, q:""};
+  var KC={mix:"#60a5fa",model:"#f4f5f7",code:"#4ade80",assets:"#f5a524",design:"#f87171",video:"#a78bfa",image:"#22d3ee"};
+
+  function gi(p){ return '<div class="gi" style="background:'+(KC[p.kind]||"#6b7280")+'">'+KIND_LABEL[p.kind][0]+'</div>'; }
+  function passes(p){
+    if(state.q && p.title.toLowerCase().indexOf(state.q)<0) return false;
+    if(state.filter==="open") return p.status==="open";
+    if(state.filter==="archived") return p.status!=="open";
+    if(state.filter==="large") return p.size>=500*1024*1024;
+    return true;
+  }
+  function sorted(list){ var k=state.sort,d=state.dir;
+    return list.slice().sort(function(a,b){ var va=a[k],vb=b[k];
+      if(k==="title") return va.localeCompare(vb)*d;
+      if(k==="status") return (va===vb?0:va==="open"?-1:1)*d;
+      return (va<vb?-1:va>vb?1:0)*d; }); }
+  function tag(p){
+    if(p.status!=="open") return '<span class="tag arch">archived</span>';
+    var ex=expiryInfo(p);
+    if(ex.danger) return '<span class="tag exp">'+ex.label+'</span>';
+    if(ex.warn) return '<span class="tag warn">'+ex.label+'</span>';
+    return '<span class="tag open">active</span>';
+  }
+  function render(){
+    var list=sorted(PACKAGES.filter(passes));
+    document.getElementById("rows").innerHTML=list.map(function(p,i){
+      var sel=state.sel===p.id?"sel":"";
+      return '<div class="rrow '+sel+'" data-id="'+p.id+'">'
+        +'<div class="idx r">'+(i+1)+'</div>'
+        +'<div class="nm">'+gi(p)+'<span>'+p.title+'</span></div>'
+        +'<div class="r">'+p.items+'</div>'
+        +'<div class="r">'+fmtBytes(p.size)+'</div>'
+        +'<div>'+tag(p)+'</div>'
+        +'<div class="r" style="color:var(--muted)">'+fmtRel(p.created)+'</div>'
+        +'<div class="r" style="color:var(--muted)">'+(p.status==="open"?expiryInfo(p).label:"—")+'</div>'
+        +'<div class="r"><span class="cl" data-l="'+p.id+'">copy</span></div>'
+        +'</div>';
+    }).join("");
+    document.getElementById("status").textContent= state.sel? "1 selected" : "ready · "+list.length+" shown";
+  }
+
+  document.getElementById("nav").addEventListener("click", function(e){
+    var a=e.target.closest("a[data-filter]"); if(!a) return;
+    document.querySelectorAll(".nav a").forEach(function(x){x.classList.remove("on");}); a.classList.add("on");
+    state.filter=a.dataset.filter; syncTabs(); render();
+  });
+  document.getElementById("tabs").addEventListener("click", function(e){
+    var t=e.target.closest(".tab"); if(!t) return;
+    document.querySelectorAll(".tab").forEach(function(x){x.classList.remove("on");}); t.classList.add("on");
+    state.filter=t.dataset.f; syncNav(); render();
+  });
+  function syncTabs(){ document.querySelectorAll(".tab").forEach(function(t){ t.classList.toggle("on", t.dataset.f===state.filter); }); }
+  function syncNav(){ document.querySelectorAll(".nav a[data-filter]").forEach(function(a){ a.classList.toggle("on", a.dataset.filter===state.filter); }); }
+
+  document.getElementById("head").addEventListener("click", function(e){
+    var d=e.target.closest("div[data-k]"); if(!d) return;
+    var k=d.dataset.k; if(state.sort===k) state.dir*=-1; else { state.sort=k; state.dir=1; }
+    document.querySelectorAll("#head div[data-k]").forEach(function(x){
+      var on=x===d; x.classList.toggle("on",on); x.querySelector(".arr").textContent = on?(state.dir>0?"▾":"▴"):"";
+    });
+    render();
+  });
+  document.getElementById("q").addEventListener("input", function(e){ state.q=e.target.value.toLowerCase(); render(); });
+  document.getElementById("rows").addEventListener("click", function(e){
+    var l=e.target.closest("[data-l]"); if(l){ e.stopPropagation(); copyToast("link copied · "+l.dataset.l); return; }
+    var r=e.target.closest(".rrow"); if(!r) return; state.sel=r.dataset.id; render();
+  });
+  render();
+</script>
+</body>
+</html>

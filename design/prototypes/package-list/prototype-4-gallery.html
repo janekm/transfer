@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>04 · Gallery — JTransfer prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#faf8f4; --card:#fffdf8; --ink:#1a1a1a; --text:#3a3733; --muted:#8c8478; --faint:#b3ab9d;
+    --line:#e7e2d6; --line2:#dcd5c5;
+    --accent:#c2603f; --green:#5a7d3a; --amber:#b07d1f; --red:#a83c2c;
+    --shadow: 0 1px 2px rgba(40,32,20,.04), 0 10px 24px rgba(40,32,20,.07);
+  }
+  *{box-sizing:border-box;} html,body{margin:0;}
+  body{background:var(--paper); color:var(--ink);
+    font:14.5px/1.55 "Inter", -apple-system, system-ui, sans-serif; -webkit-font-smoothing:antialiased;}
+  .serif{font-family:"Fraunces", "Instrument Serif", Georgia, serif; font-optical-sizing:auto;}
+
+  .top{position:sticky; top:0; z-index:5; backdrop-filter:saturate(140%) blur(8px); background:rgba(250,248,244,.85); border-bottom:1px solid var(--line);}
+  .topin{max-width:1240px; margin:0 auto; padding:16px 28px; display:flex; align-items:center; gap:18px;}
+  .brand{font-family:"Fraunces",serif; font-weight:600; font-size:22px; letter-spacing:-0.01em;}
+  .brand b{color:var(--accent);}
+  .nav{display:flex; gap:4px; margin-left:8px;}
+  .nav a{padding:7px 12px; border-radius:99px; cursor:pointer; color:var(--muted); font-size:13.5px;}
+  .nav a:hover{color:var(--ink);}
+  .nav a.on{background:var(--ink); color:#fff;}
+  .search{margin-left:auto; border:1px solid var(--line2); border-radius:99px; padding:8px 16px; background:var(--card); display:flex; align-items:center; gap:8px; width:240px;}
+  .search input{border:0;outline:0;background:transparent;font:inherit;font-size:13.5px;width:100%;}
+  .new{background:var(--ink); color:#fff; border:0; border-radius:99px; padding:8px 18px; font:600 13.5px Inter; cursor:pointer;}
+  .new:hover{background:#2a2722;}
+
+  .wrap{max-width:1240px; margin:0 auto; padding:32px 28px 80px;}
+  .head{display:flex; align-items:flex-end; gap:16px; margin-bottom:8px;}
+  .head h1{font-family:"Fraunces",serif; font-weight:500; font-size:38px; letter-spacing:-0.02em; margin:0;}
+  .head h1 em{font-style:italic; color:var(--accent);}
+  .head .sub{color:var(--muted); padding-bottom:8px; font-size:14px;}
+  .chips{display:flex; gap:8px; flex-wrap:wrap; margin:18px 0 26px;}
+  .chip{padding:6px 14px; border:1px solid var(--line2); border-radius:99px; background:var(--card); cursor:pointer; font-size:13px; color:var(--text);}
+  .chip:hover{border-color:var(--ink);}
+  .chip.on{background:var(--ink); color:#fff; border-color:var(--ink);}
+  .chip .c{opacity:.6; margin-left:6px; font-variant-numeric:tabular-nums;}
+
+  .grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:18px;}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:16px; overflow:hidden; cursor:pointer; transition: transform .2s ease, box-shadow .2s ease, border-color .2s;}
+  .card:hover{transform:translateY(-3px); box-shadow:var(--shadow); border-color:var(--line2);}
+  .card.sel{border-color:var(--accent); box-shadow:0 0 0 2px rgba(194,96,63,.25);}
+  .mosaic{height:130px; display:grid; grid-template-columns:repeat(4,1fr); grid-template-rows:repeat(2,1fr); gap:3px; padding:3px; background:#efe9dd;}
+  .mosaic i{border-radius:6px; display:grid; place-items:center; color:#fff; font-size:10px; font-weight:700; font-family:ui-monospace,monospace;}
+  .mosaic i.big{grid-column:span 2; grid-row:span 2; font-size:22px;}
+  .body{padding:16px 18px 18px;}
+  .ttl{font-family:"Fraunces",serif; font-weight:500; font-size:19px; letter-spacing:-0.01em; line-height:1.25; margin:0 0 8px;}
+  .ttl em{font-style:italic;}
+  .stline{display:flex; align-items:center; gap:8px; margin-bottom:12px;}
+  .st{font-size:11.5px; font-weight:600; padding:2px 9px; border-radius:99px;}
+  .st.open{color:var(--green); background:rgba(90,125,58,.12);}
+  .st.arch{color:var(--muted); background:#efeadd;}
+  .st.exp{color:var(--red); background:rgba(168,60,44,.1);}
+  .st.warn{color:var(--amber); background:rgba(176,125,31,.12);}
+  .exp{font-size:12px; color:var(--muted); margin-left:auto;}
+  .meta{display:flex; gap:16px; font-size:12.5px; color:var(--muted); border-top:1px solid var(--line); padding-top:12px;}
+  .meta b{color:var(--ink); font-weight:600; font-variant-numeric:tabular-nums;}
+  .meta .copy{margin-left:auto; color:var(--accent); cursor:pointer; font-weight:600; opacity:0; transition:opacity .15s;}
+  .card:hover .copy, .card.sel .copy{opacity:1;}
+  .meta .copy:hover{text-decoration:underline;}
+
+  .empty{grid-column:1/-1; text-align:center; color:var(--muted); padding:60px;}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="topin">
+    <div class="brand">J<b>/</b>Transfer</div>
+    <div class="nav">
+      <a class="on">Packages</a>
+      <a>Inbox</a>
+      <a>Activity</a>
+    </div>
+    <div class="search">⌕ <input id="q" placeholder="Search packages…" /></div>
+    <button class="new">+ New package</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="head">
+    <h1>Your <em>packages</em></h1>
+    <div class="sub" id="sub">14 handoffs · 17.1 GB tracked</div>
+  </div>
+  <div class="chips" id="chips">
+    <div class="chip on" data-f="all">All <span class="c">14</span></div>
+    <div class="chip" data-f="open">Open <span class="c">3</span></div>
+    <div class="chip" data-f="archived">Archived <span class="c">11</span></div>
+    <div class="chip" data-f="large">Large <span class="c">5</span></div>
+    <div class="chip" data-f="design">Design</div>
+    <div class="chip" data-f="model">Models</div>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<script src="data.js"></script>
+<script>
+  var state={filter:"all", q:"", sel:{}};
+  var KC={mix:"#c2603f",model:"#2a2722",code:"#5a7d3a",assets:"#b07d1f",design:"#a83c2c",video:"#7a4fb8",image:"#0e7c8a"};
+
+  function mosaic(p){
+    var n=Math.max(1,Math.min(p.items,8));
+    var cells=""; 
+    var labels=[KIND_LABEL[p.kind][0]];
+    for(var i=1;i<n;i++) labels.push(KIND_LABEL[p.kind][0]);
+    if(n===1){ cells='<i class="big" style="background:'+(KC[p.kind]||"#8c8478")+'">'+KIND_LABEL[p.kind]+'</i>'; }
+    else {
+      cells+='<i class="big" style="background:'+(KC[p.kind]||"#8c8478")+'">'+KIND_LABEL[p.kind]+'</i>';
+      for(var j=1;j<n;j++){ cells+='<i style="background:'+(KC[p.kind]||"#8c8478")+';opacity:'+(0.55+0.4*((j%3)/3))+'"></i>'; }
+      // pad to 7 small cells (1 big + 7 = 8)
+      for(var k=n;k<8;k++) cells+='<i style="background:#dcd5c5"></i>';
+    }
+    return '<div class="mosaic">'+cells+'</div>';
+  }
+  function passes(p){
+    if(state.q && p.title.toLowerCase().indexOf(state.q)<0) return false;
+    if(state.filter==="open") return p.status==="open";
+    if(state.filter==="archived") return p.status!=="open";
+    if(state.filter==="large") return p.size>=500*1024*1024;
+    if(state.filter==="design"||state.filter==="model") return p.kind===state.filter;
+    return true;
+  }
+  function sttag(p){
+    if(p.status!=="open") return '<span class="st arch">Archived</span>';
+    var ex=expiryInfo(p);
+    if(ex.danger) return '<span class="st exp">'+ex.label+'</span>';
+    if(ex.warn) return '<span class="st warn">'+ex.label+'</span>';
+    return '<span class="st open">Open</span>';
+  }
+  function render(){
+    var list=PACKAGES.filter(passes);
+    document.getElementById("sub").textContent=list.length+" handoffs · 17.1 GB tracked";
+    document.getElementById("grid").innerHTML = list.length? list.map(function(p){
+      var sel=state.sel[p.id]?"sel":"";
+      return '<article class="card '+sel+'" data-id="'+p.id+'">'
+        +mosaic(p)
+        +'<div class="body">'
+        +'<h3 class="ttl">'+p.title+'</h3>'
+        +'<div class="stline">'+sttag(p)+'<span class="exp">'+fmtRel(p.created)+'</span></div>'
+        +'<div class="meta"><span><b>'+p.items+'</b> items</span><span><b>'+fmtBytes(p.size)+'</b></span>'
+        +'<span class="copy" data-l="'+p.id+'">Copy link →</span></div>'
+        +'</div></article>';
+    }).join("") : '<div class="empty">No packages match.</div>';
+  }
+
+  document.getElementById("chips").addEventListener("click", function(e){
+    var c=e.target.closest(".chip"); if(!c) return;
+    document.querySelectorAll(".chip").forEach(function(x){x.classList.remove("on");}); c.classList.add("on");
+    state.filter=c.dataset.f; render();
+  });
+  document.getElementById("q").addEventListener("input", function(e){ state.q=e.target.value.toLowerCase(); render(); });
+  document.getElementById("grid").addEventListener("click", function(e){
+    var l=e.target.closest("[data-l]"); if(l){ e.stopPropagation(); copyToast("Share link copied"); return; }
+    var c=e.target.closest(".card"); if(!c) return; var id=c.dataset.id;
+    if(e.metaKey||e.ctrlKey) state.sel[id]=!state.sel[id]; else { state.sel={}; state.sel[id]=true; }
+    render();
+  });
+  render();
+</script>
+</body>
+</html>

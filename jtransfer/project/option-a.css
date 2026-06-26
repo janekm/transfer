@@ -1,0 +1,22 @@
+/* Option A — Calibrate. The "minimum credible" refinement.
+   Same system; we just tighten the existing choices.
+   - Softer shadows, more consistent radii.
+   - Cleaner file cards: smaller previews, stronger names.
+   - Quieter hero gradient, confident but not loud.
+*/
+.opt-a .hero {
+  box-shadow: 0 1px 2px rgba(67,93,136,0.04), 0 20px 48px rgba(67,93,136,0.07);
+  background:
+    radial-gradient(700px 260px at 100% 0%, rgba(73, 119, 244, 0.07), transparent 58%),
+    #fff;
+}
+.opt-a .hero h1 { font-size: 42px; }
+.opt-a .stat { border-radius: 10px; }
+.opt-a .fb-card { border-radius: 14px; }
+.opt-a .fb-thumb { height: 156px; }
+.opt-a .panel { border-radius: 12px; }
+.opt-a .pkg-hero h1 { font-size: 30px; }
+
+/* Tighter row rhythm */
+.opt-a .row { padding: 11px 6px; }
+.opt-a .row__title { font-weight: 500; }

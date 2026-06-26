@@ -38,10 +38,14 @@
     "PUBLIC_BASE_URL": "https://jtransfer.uk",
     "PACKAGE_EXPIRY_DAYS": "7",
     "MAX_PACKAGE_BYTES": "53687091200",
-    "MAX_FILE_BYTES": "5368709120"
+    "MAX_FILE_BYTES": "53687091200"
   },
   "secrets": {
-    "required": ["RESEND_API_KEY", "TOKEN_SIGNING_SECRET"]
+    "required": [
+      "CLI_API_TOKEN",
+      "RESEND_API_KEY",
+      "TOKEN_SIGNING_SECRET"
+    ]
   },
   "d1_databases": [
     {
@@ -65,13 +69,22 @@
       {
         "binding": "PREVIEW_QUEUE",
         "queue": "jtransfer-preview"
+      },
+      {
+        "binding": "IMPORT_QUEUE",
+        "queue": "jtransfer-import"
       }
     ],
     "consumers": [
       {
         "queue": "jtransfer-preview",
-        "max_batch_size": 10,
+        "max_batch_size": 2,
         "max_batch_timeout": 5
+      },
+      {
+        "queue": "jtransfer-import",
+        "max_batch_size": 1,
+        "max_batch_timeout": 2
       }
     ]
   },

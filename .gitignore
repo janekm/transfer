@@ -5,6 +5,7 @@ coverage/
 *.log
 .dev.vars
 .env
+.env.*
 .DS_Store
 .tmp-*
 .upload-*

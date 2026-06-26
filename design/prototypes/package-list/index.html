@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>JTransfer — Package list design prototypes</title>
+<style>
+  :root { --ink:#0b0d12; --paper:#ffffff; --muted:#6b7280; --line:#e7e8ec; --accent:#5b5bd6; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#fafafb; color:var(--ink);
+    font-family: "Inter", -apple-system, system-ui, sans-serif; -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:1080px; margin:0 auto; padding:64px 28px 96px; }
+  h1 { font-size:34px; letter-spacing:-0.02em; margin:0 0 8px; }
+  .lede { color:var(--muted); font-size:16px; line-height:1.6; max-width:62ch; margin:0 0 40px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:0.12em; color:var(--muted); margin:48px 0 16px; }
+  .crit { background:#fff; border:1px solid var(--line); border-radius:14px; padding:24px 28px; line-height:1.65; font-size:15px; }
+  .crit ul { margin:8px 0 0; padding-left:18px; }
+  .crit li { margin:4px 0; color:#374151; }
+  .crit b { color:var(--ink); }
+  .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:18px; margin-top:8px; }
+  .card { display:block; text-decoration:none; color:inherit; background:#fff; border:1px solid var(--line); border-radius:16px; overflow:hidden; transition: transform .18s ease, box-shadow .18s ease, border-color .18s; }
+  .card:hover { transform: translateY(-3px); box-shadow: 0 18px 40px rgba(15,18,30,.10); border-color:#d7d8de; }
+  .swatch { height:140px; display:flex; align-items:flex-end; padding:14px; gap:6px; }
+  .swatch i { flex:1; border-radius:6px; display:block; }
+  .meta { padding:18px 20px 20px; }
+  .meta .n { font-size:11px; letter-spacing:0.14em; text-transform:uppercase; color:var(--muted); }
+  .meta h3 { margin:4px 0 6px; font-size:18px; letter-spacing:-0.01em; }
+  .meta p { margin:0; color:var(--muted); font-size:13.5px; line-height:1.55; }
+  .tag { display:inline-block; font-size:10.5px; letter-spacing:0.06em; text-transform:uppercase; color:var(--accent); background:rgba(91,91,214,.08); border-radius:999px; padding:3px 9px; margin-top:10px; }
+  .open { display:inline-flex; align-items:center; gap:8px; margin-top:24px; padding:11px 18px; background:var(--ink); color:#fff; border-radius:10px; text-decoration:none; font-weight:600; font-size:14px; }
+  .open:hover { background:#23262f; }
+  code { font-family: ui-monospace, "JetBrains Mono", monospace; font-size:.86em; background:#f1f2f6; padding:1px 5px; border-radius:4px; }
+  @media (max-width:760px){ .grid{ grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Package list — 5 design-system prototypes</h1>
+  <p class="lede">Five clickable directions for the main package list, treated as a <b>file manager</b>. Each is a complete, standalone HTML file you can open and click through — filters, sort, selection, view-switching and copy-link all work. Same fake data in each so you can compare like-for-like.</p>
+
+  <h2>What's wrong with the current system</h2>
+  <div class="crit">
+    <ul>
+      <li><b>Muddy, low-contrast palette.</b> <code>#edf3fb</code> on <code>#ffffff</code> with <code>#dbe5f1</code> borders reads as washed-out grey-blue — nothing pops, hierarchy collapses.</li>
+      <li><b>Soft, diffused shadows everywhere.</b> <code>0 30px 80px rgba(67,93,136,.12)</code> is the "AI app" tell — floaty, imprecise, no grounding.</li>
+      <li><b>Every row looks identical.</b> Same folder icon, same weight, same meta string — no signal, no density, no rhythm.</li>
+      <li><b>Weak typographic hierarchy.</b> DM Sans at 14px with 1.5 line-height and tiny .005em tracking is uniform mush; metadata fights the title.</li>
+      <li><b>Low information density.</b> A file manager this is not — you can see ~8 rows on a 1080p screen, and the list is capped at 12 packages.</li>
+      <li><b>Components feel generic.</b> Rounded-everything, pill chips, soft cards — no point of view, no craft detail (borders, monospace numerals, alignment).</li>
+    </ul>
+  </div>
+
+  <h2>The five directions</h2>
+  <div class="grid">
+
+    <a class="card" href="prototype-1-studio.html">
+      <div class="swatch" style="background:#ffffff">
+        <i style="background:#0b0d12"></i><i style="background:#e7e8ec"></i><i style="background:#6b7280"></i><i style="background:#5b5bd6"></i>
+      </div>
+      <div class="meta">
+        <div class="n">01 · Light · Crisp</div>
+        <h3>Studio</h3>
+        <p>Linear/Notion-craft. Ink on paper, 1px borders instead of shadows, indigo accent, dense sortable table, mono numerals. Restrained and professional.</p>
+        <span class="tag">Power-user default</span>
+      </div>
+    </a>
+
+    <a class="card" href="prototype-2-finder.html">
+      <div class="swatch" style="background:#f6f5f2">
+        <i style="background:#1d1b16"></i><i style="background:#e9e7e2"></i><i style="background:#8a8579"></i><i style="background:#2f7bff"></i>
+      </div>
+      <div class="meta">
+        <div class="n">02 · Warm · Spatial</div>
+        <h3>Finder</h3>
+        <p>macOS columnar warmth. Sources sidebar, toolbar with view switcher, sortable columns, blue selection highlight. Familiar file-manager mental model.</p>
+        <span class="tag">Familiar / native feel</span>
+      </div>
+    </a>
+
+    <a class="card" href="prototype-3-console.html">
+      <div class="swatch" style="background:#0b0c0e">
+        <i style="background:#111317"></i><i style="background:#1c1f26"></i><i style="background:#4ade80"></i><i style="background:#f5a524"></i>
+      </div>
+      <div class="meta">
+        <div class="n">03 · Dark · Dense</div>
+        <h3>Console</h3>
+        <p>Terminal data-grid. Near-black, monospace, ultra-dense rows, colored status tags, keyboard-hint bar. Built for the model-file power user.</p>
+        <span class="tag">Max density / dev-tool</span>
+      </div>
+    </a>
+
+    <a class="card" href="prototype-4-gallery.html">
+      <div class="swatch" style="background:#faf8f4">
+        <i style="background:#1a1a1a"></i><i style="background:#e7e2d6"></i><i style="background:#8c8478"></i><i style="background:#c2603f"></i>
+      </div>
+      <div class="meta">
+        <div class="n">04 · Editorial · Warm</div>
+        <h3>Gallery</h3>
+        <p>Paper background, serif display titles, file-type mosaic thumbnails, generous whitespace, terracotta accent. A designed, browsable product surface.</p>
+        <span class="tag">Visual browsing</span>
+      </div>
+    </a>
+
+    <a class="card" href="prototype-5-slate.html">
+      <div class="swatch" style="background:#ffffff">
+        <i style="background:#0f172a"></i><i style="background:#e2e8f0"></i><i style="background:#64748b"></i><i style="background:#6d28d9"></i>
+      </div>
+      <div class="meta">
+        <div class="n">05 · Light · Polished SaaS</div>
+        <h3>Slate</h3>
+        <p>Contemporary flat. Slate neutrals, violet accent, pill badges, segmented controls, sticky header, bulk-select toolbar. Expertly executed modern SaaS.</p>
+        <span class="tag">Safe-but-craft default</span>
+      </div>
+    </a>
+
+  </div>
+
+  <a class="open" href="prototype-1-studio.html">Open prototype 01 →</a>
+</div>
+</body>
+</html>

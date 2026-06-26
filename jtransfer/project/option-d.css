@@ -1,0 +1,68 @@
+/* Option D — Warm signal. Same system; the existing gold (--gold) does real work.
+   - Background shifts to a warmer paper-white.
+   - Gold is the secondary voice for "idle/queued" and for the recipient chip.
+   - Logo gradient and hero kicker pick up warmth; blue remains primary CTA.
+*/
+.opt-d {
+  --bg: #f3efe6;
+  --bg-2: #faf6ec;
+  --bg-3: #ece5d5;
+  --surface: #ffffff;
+  --surface-2: #faf6ed;
+  --border: #e5ddcc;
+  --border-strong: #cfc3a9;
+  --text: #221f18;
+  --text-2: #665e4d;
+  --text-3: #968b74;
+  --text-4: #bbb19a;
+  --accent: #4977f4;
+  --accent-2: #3c69dd;
+  --accent-dim: rgba(73, 119, 244, 0.1);
+  --gold: #c69a3a;
+  --gold-dim: rgba(198, 154, 58, 0.14);
+}
+.opt-d { background: var(--bg);
+  background-image:
+    radial-gradient(900px 520px at 18% -10%, rgba(198, 154, 58, 0.1), transparent 60%),
+    radial-gradient(900px 520px at 100% 110%, rgba(73, 119, 244, 0.05), transparent 60%);
+}
+
+.opt-d .side__logo {
+  background: linear-gradient(135deg, var(--gold) 0%, #a47a26 60%, var(--accent) 140%);
+}
+.opt-d .ws-sq {
+  background: linear-gradient(135deg, var(--gold), #a47a26);
+}
+
+.opt-d .hero {
+  background:
+    radial-gradient(700px 260px at 100% 0%, rgba(198, 154, 58, 0.18), transparent 58%),
+    linear-gradient(180deg, rgba(255,255,255,0.88), rgba(255,253,248,0.98)),
+    var(--surface);
+}
+.opt-d .hero__kicker {
+  background: var(--gold-dim); color: #8a6718;
+}
+.opt-d .hero__kicker .dot { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+
+.opt-d .hero h1 em, .opt-d .pkg-hero h1 em, .opt-d .serif { color: #a47a26; }
+
+.opt-d .chip--accent { background: var(--gold-dim); color: #8a6718; }
+
+.opt-d .fb-role.rec {
+  background: var(--gold); border-color: #a47a26; color: #2b1f04;
+}
+
+.opt-d .fb-thumb { background: linear-gradient(180deg, #f4ecd9, #ece2c7); }
+
+.opt-d .stat__val { color: var(--text); }
+
+.opt-d .side__avatar {
+  background: linear-gradient(135deg, var(--gold), #a47a26);
+}
+
+/* Search bar and cards get a touch warmer */
+.opt-d .search { background: rgba(255,253,247,0.95); }
+.opt-d .panel, .opt-d .stat, .opt-d .fb-card, .opt-d .pkg-hero__share {
+  background: rgba(255,253,247,0.94);
+}

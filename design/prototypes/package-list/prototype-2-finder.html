@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>02 · Finder — JTransfer prototype</title>
+<style>
+  :root{
+    --win:#f6f5f2; --side:#e9e7e2; --side2:#e2dfd8;
+    --ink:#1d1b16; --text:#3a3833; --muted:#8a8579; --faint:#a8a397;
+    --line:#dcd8d0; --line2:#cdc8be;
+    --blue:#2f7bff; --blue-sel:rgba(47,123,255,.16); --blue-row:#3f8bff;
+    --paper:#ffffff;
+  }
+  *{box-sizing:border-box;} html,body{margin:0;height:100%;}
+  body{background:var(--win); color:var(--ink);
+    font:13.5px/1.4 -apple-system, "SF Pro Text", "Inter", system-ui, sans-serif; -webkit-font-smoothing:antialiased;}
+  .mono{font-family: ui-monospace, "SF Mono", monospace; font-feature-settings:"tnum" 1;}
+  .app{display:grid; grid-template-columns:220px 1fr; height:100vh;}
+
+  .side{background:var(--side); border-right:1px solid var(--line); padding:14px 10px; overflow:auto;}
+  .sg{margin:10px 4px 6px; font-size:11px; font-weight:700; color:var(--muted); letter-spacing:.02em;}
+  .si{display:flex; align-items:center; gap:9px; padding:6px 9px; border-radius:6px; cursor:pointer; color:var(--text);}
+  .si:hover{background:rgba(0,0,0,.04);}
+  .si.on{background:var(--blue-sel); color:var(--blue);}
+  .si .gico{width:18px;height:18px;border-radius:4px;display:grid;place-items:center;color:#fff;font-size:10px;font-weight:700;}
+  .si .ct{margin-left:auto;font-size:11.5px;color:var(--faint);}
+  .cap{margin:18px 6px 0; border-top:1px solid var(--line); padding-top:12px;}
+  .cap .lab{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);}
+  .cap .lab b{color:var(--ink);}
+  .bar{height:7px;background:#d6d2c9;border-radius:99px;margin-top:7px;overflow:hidden;}
+  .bar i{display:block;height:100%;width:34%;background:linear-gradient(90deg,#2f7bff,#6aa3ff);border-radius:99px;}
+
+  .main{display:flex;flex-direction:column;min-width:0;background:var(--paper);}
+  .toolbar{height:50px; display:flex; align-items:center; gap:10px; padding:0 14px; border-bottom:1px solid var(--line); background:var(--win);}
+  .navbtn{width:26px;height:26px;border-radius:6px;border:1px solid var(--line2);background:#fff;cursor:pointer;color:var(--muted);font-size:14px;display:grid;place-items:center;}
+  .navbtn:hover{color:var(--ink);background:#fff}
+  .titlebar{font-weight:600; font-size:14px; color:var(--ink); margin-left:6px;}
+  .views{margin-left:auto; display:inline-flex; border:1px solid var(--line2); border-radius:7px; overflow:hidden; background:#fff;}
+  .views button{border:0;border-right:1px solid var(--line);background:transparent;padding:6px 11px;cursor:pointer;color:var(--muted);font-size:13px;}
+  .views button:last-child{border-right:0;}
+  .views button.on{background:var(--blue-sel); color:var(--blue);}
+  .search{width:200px;border:1px solid var(--line2);border-radius:7px;background:#fff;padding:5px 9px;display:flex;align-items:center;gap:6px;}
+  .search input{border:0;outline:0;background:transparent;font:inherit;width:100%;font-size:12.5px;}
+
+  .cols{display:flex; align-items:center; gap:0; padding:0 16px; border-bottom:1px solid var(--line); background:#fbfaf7;}
+  .colh{flex:0 0 auto; padding:7px 0; font-size:11px; font-weight:600; color:var(--muted); letter-spacing:.02em; cursor:pointer; white-space:nowrap; user-select:none;}
+  .colh:hover{color:var(--ink);}
+  .colh.on{color:var(--ink);}
+  .colh .arr{font-size:9px;margin-left:3px;opacity:.6;}
+  .sp{flex:1;}
+
+  .scroll{flex:1; overflow:auto;}
+  .row{display:flex; align-items:center; gap:12px; padding:0 16px; height:42px; border-bottom:1px solid #f0ede6; cursor:pointer;}
+  .row:hover{background:#f7f5f0;}
+  .row.sel{background:var(--blue-row); color:#fff;}
+  .row.sel .m2, .row.sel .m3{color:rgba(255,255,255,.85);}
+  .gico{width:22px;height:22px;border-radius:5px;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700;flex:0 0 auto;}
+  .nm{flex:1; min-width:0; overflow:hidden;text-overflow:ellipsis;white-space:nowrap; font-weight:500;}
+  .m2{flex:0 0 120px; color:var(--muted); font-size:12.5px;}
+  .m3{flex:0 0 96px; color:var(--muted); font-size:12.5px; text-align:right;}
+  .m3.r{text-align:right;}
+  .dot{width:7px;height:7px;border-radius:99px;flex:0 0 auto;}
+  .dot.open{background:#34c759;} .dot.arch{background:#c7c2b6;}
+
+  .statusbar{border-top:1px solid var(--line); background:var(--win); padding:7px 16px; font-size:12px; color:var(--muted); display:flex; gap:18px;}
+  .statusbar b{color:var(--ink);}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="sg">Favorites</div>
+    <div class="si on" data-filter="all"><div class="gico" style="background:#2f7bff">▣</div>All packages<span class="ct">14</span></div>
+    <div class="si" data-filter="open"><div class="gico" style="background:#34c759">●</div>Open<span class="ct">3</span></div>
+    <div class="si" data-filter="archived"><div class="gico" style="background:#a8a397">▣</div>Archived<span class="ct">11</span></div>
+    <div class="si" data-filter="large"><div class="gico" style="background:#c2603f">▲</div>Large files<span class="ct">5</span></div>
+    <div class="sg">Locations</div>
+    <div class="si"><div class="gico" style="background:#8a8579">★</div>Starred</div>
+    <div class="si"><div class="gico" style="background:#8a8579">↗</div>Shared with you<span class="ct">2</span></div>
+    <div class="cap">
+      <div class="lab"><span>Storage</span><b class="mono">17.1/50 GB</b></div>
+      <div class="bar"><i></i></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="toolbar">
+      <button class="navbtn">‹</button><button class="navbtn">›</button>
+      <div class="titlebar" id="titlebar">All packages</div>
+      <div class="views" id="views">
+        <button class="on" data-v="list">≡</button>
+        <button data-v="cols">▦</button>
+        <button data-v="icons">⊟</button>
+      </div>
+      <div class="search">⌕ <input id="q" placeholder="Search" /></div>
+    </div>
+
+    <div class="cols">
+      <div class="colh on" data-k="title" style="flex:1">Name<span class="arr">▾</span></div>
+      <div class="colh" data-k="created" style="flex:0 0 120px">Date created<span class="arr"></span></div>
+      <div class="colh" data-k="size" style="flex:0 0 96px;text-align:right">Size<span class="arr"></span></div>
+      <div class="colh" data-k="items" style="flex:0 0 70px;text-align:right">Items<span class="arr"></span></div>
+      <div class="sp"></div>
+    </div>
+
+    <div class="scroll" id="rows"></div>
+
+    <div class="statusbar">
+      <span><b id="fc">14</b> items</span>
+      <span><b class="mono">17.1 GB</b> used</span>
+      <span id="selinfo" style="margin-left:auto">No selection</span>
+    </div>
+  </main>
+</div>
+
+<script src="data.js"></script>
+<script>
+  var state={filter:"all", sort:"title", dir:1, sel:null, q:""};
+  var KIND_COLOR={mix:"#2f7bff",model:"#1d1b16",code:"#34c759",assets:"#c9851f",design:"#d24b4b",video:"#9333c9",image:"#0e9fb8"};
+
+  function icon(p){ var c=KIND_COLOR[p.kind]||"#8a8579"; return '<div class="gico" style="background:'+c+'">'+KIND_LABEL[p.kind][0]+'</div>'; }
+  function passes(p){
+    if(state.q && p.title.toLowerCase().indexOf(state.q)<0) return false;
+    if(state.filter==="open") return p.status==="open";
+    if(state.filter==="archived") return p.status!=="open";
+    if(state.filter==="large") return p.size>=500*1024*1024;
+    return true;
+  }
+  function sorted(list){ var k=state.sort,d=state.dir;
+    return list.slice().sort(function(a,b){ var va=a[k],vb=b[k];
+      if(k==="title") return va.localeCompare(vb)*d;
+      return (va<vb?-1:va>vb?1:0)*d; }); }
+  function render(){
+    var list=sorted(PACKAGES.filter(passes));
+    document.getElementById("fc").textContent=list.length;
+    document.getElementById("rows").innerHTML=list.map(function(p){
+      var sel=state.sel===p.id?"sel":"";
+      var dot=p.status==="open"?'<div class="dot open"></div>':'<div class="dot arch"></div>';
+      return '<div class="row '+sel+'" data-id="'+p.id+'">'
+        +icon(p)
+        +'<div class="nm">'+p.title+'</div>'
+        +'<div class="m2">'+fmtRel(p.created)+'</div>'
+        +'<div class="m3 mono">'+fmtBytes(p.size)+'</div>'
+        +'<div class="m3 mono" style="flex:0 0 70px">'+p.items+'</div>'
+        +dot+'</div>';
+    }).join("");
+    document.getElementById("selinfo").textContent= state.sel? "Selected: 1 item" : "No selection";
+  }
+
+  document.querySelector(".side").addEventListener("click", function(e){
+    var s=e.target.closest(".si[data-filter]"); if(!s) return;
+    document.querySelectorAll(".si").forEach(function(x){x.classList.remove("on");});
+    s.classList.add("on"); state.filter=s.dataset.filter;
+    document.getElementById("titlebar").textContent=s.childNodes[1]? s.textContent.replace(/\d+$/,"").trim() : "All packages";
+    render();
+  });
+  document.querySelector(".cols").addEventListener("click", function(e){
+    var c=e.target.closest(".colh"); if(!c) return;
+    var k=c.dataset.k; if(state.sort===k) state.dir*=-1; else { state.sort=k; state.dir=1; }
+    document.querySelectorAll(".colh").forEach(function(x){ x.classList.toggle("on", x===c); x.querySelector(".arr").textContent = x===c?(state.dir>0?"▾":"▴"):""; });
+    render();
+  });
+  document.getElementById("views").addEventListener("click", function(e){
+    var b=e.target.closest("button"); if(!b) return;
+    document.querySelectorAll("#views button").forEach(function(x){x.classList.remove("on");}); b.classList.add("on");
+    copyToast("View “"+b.dataset.v+"” is a stub in this prototype.");
+  });
+  document.getElementById("q").addEventListener("input", function(e){ state.q=e.target.value.toLowerCase(); render(); });
+  document.getElementById("rows").addEventListener("click", function(e){
+    var r=e.target.closest(".row"); if(!r) return; state.sel=r.dataset.id; render();
+  });
+  render();
+</script>
+</body>
+</html>
